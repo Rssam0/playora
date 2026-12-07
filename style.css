@@ -153,3 +153,13 @@ footer{color:var(--tx2);font-size:12px;text-align:center;margin-top:40px}
 .od.ck1{background:radial-gradient(circle at 35% 30%,#fff,#c9ccd8);box-shadow:0 2px 5px rgba(0,0,0,.5)}
 .od.ck2{background:radial-gradient(circle at 35% 30%,#ff9aa3,#b83a47);box-shadow:0 2px 5px rgba(0,0,0,.5)}
 .od.king{outline:3px solid #ffd27a;outline-offset:-8px}
+
+.manboard{direction:ltr;display:flex;gap:10px;align-items:stretch;justify-content:center;margin:18px 0;padding:14px;border-radius:22px;background:linear-gradient(145deg,#2a2438,#1a1626);border:1px solid rgba(255,255,255,.08)}
+.mgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;flex:1;max-width:420px}
+.store{width:54px;border-radius:27px;display:grid;place-items:center;font-size:22px;font-weight:700;background:rgba(0,0,0,.35);color:#cfc8ff}
+.store.mine{color:#ffd98a}
+.pit{aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#3b3354,#201b30);color:#eae6ff;font-size:20px;font-weight:700;font-family:inherit;box-shadow:inset 0 3px 8px rgba(0,0,0,.5)}
+.pit:disabled{opacity:1}
+.pit.can{cursor:pointer;background:radial-gradient(circle at 35% 30%,#a99fff,#6a5ee0);color:#fff}
+.pit.lastp{outline:2px solid #ffd98a}
+@media(max-width:480px){.store{width:38px;font-size:17px}.mgrid{gap:5px}.pit{font-size:16px}}
