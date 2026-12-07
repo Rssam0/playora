@@ -76,6 +76,7 @@
     { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl' },
     { id: 'gw', name: 'من هو؟', desc: 'خمّن شخصية خصمك بالأسئلة', live: true, icon: 'gw' },
     { id: 'bs', name: 'المعركة البحرية', desc: 'أغرق أسطول خصمك قبل أن يغرق أسطولك', live: true, icon: 'bs' },
+    { id: 'bg', name: 'الطاولة', desc: 'ارمِ النرد وأخرج قطعك قبل خصمك', live: true, icon: 'bg' },
     { id: 'mathal', name: 'أكمل المثل السوداني', desc: 'أكمل المثل قبل خصمك', live: true, icon: 'mathal' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
@@ -229,6 +230,7 @@
     else if (room.status !== 'waiting' && room.game === 'mathal') renderMth();
     else if (room.status !== 'waiting' && room.game === 'gw') renderGw();
     else if (room.status !== 'waiting' && room.game === 'bs') renderBs();
+    else if (room.status !== 'waiting' && room.game === 'bg') renderBg();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -770,6 +772,83 @@
     app.querySelectorAll('.bsgrid.enemy .bsc').forEach((b) => b.onclick = () => call('bs_shoot', { p_room: r.id, p_cell: +b.dataset.c }));
     const re = document.getElementById('bsre'); if (re) re.onclick = () => { bsDraft = bsRandom(); renderRoom(); };
     const ok = document.getElementById('bsok'); if (ok) ok.onclick = async () => { const d = bsDraft; bsShips = d; await call('bs_place', { p_room: r.id, p_ships: d }); };
+    bindActions(r);
+  }
+
+  /* ---------- Backgammon ---------- */
+  let bgSel = null, bgBusy = 0, bgRoomId = null;
+  function renderBg() {
+    const r = room, host = r.host === uid, s = r.state, sg = host ? 1 : -1;
+    if (bgRoomId !== r.id) { bgRoomId = r.id; bgSel = null; }
+    const oppName = host ? r.guest_name : r.host_name;
+    const playing = r.status === 'playing', myTurn = playing && r.turn === uid;
+    const phase = s.phase, mi = host ? 0 : 1;
+    const bd = (q) => sg * s.board[host ? q : 23 - q];
+    const legal = (myTurn && phase === 'move') ? s.legal : [];
+    const srcs = new Set(legal.map((e) => e[0]));
+    if (bgSel !== null && !srcs.has(bgSel)) bgSel = null;
+    const targets = bgSel === null ? [] : legal.filter((e) => e[0] === bgSel);
+    const tset = new Set(targets.map((e) => e[2]));
+    const W = 364, SW = W / 13, H = 300, TH = 124, R = 11.5;
+    const slotOf = (q) => q < 6 ? 12 - q : q < 12 ? 11 - q : q < 18 ? q - 12 : q - 11;
+    const isTop = (q) => q >= 12;
+    let g = `<rect x="0" y="0" width="${W}" height="${H}" rx="10" class="bgbd"/><rect x="${6 * SW}" y="0" width="${SW}" height="${H}" class="bgbar"/>`;
+    for (let q = 0; q < 24; q++) {
+      const x = slotOf(q) * SW, top = isTop(q);
+      const pts = top ? `${x + 1},0 ${x + SW - 1},0 ${x + SW / 2},${TH}` : `${x + 1},${H} ${x + SW - 1},${H} ${x + SW / 2},${H - TH}`;
+      g += `<polygon points="${pts}" class="bgpt ${q % 2 ? 'a' : 'b'} ${tset.has(q) ? 'tg' : ''}"/>`;
+      const v = bd(q), n = Math.abs(v);
+      for (let k = 0; k < Math.min(n, 5); k++) {
+        const cy = top ? R + 2 + k * (R * 2 + 1) : H - R - 2 - k * (R * 2 + 1);
+        g += `<circle cx="${x + SW / 2}" cy="${cy}" r="${R}" class="bgc ${v > 0 ? 'me' : 'op'} ${v > 0 && srcs.has(q) && k === Math.min(n, 5) - 1 ? (bgSel === q ? 'sel' : 'can') : ''}"/>`;
+      }
+      if (n > 5) { const cy = top ? R + 2 + 4 * (R * 2 + 1) : H - R - 2 - 4 * (R * 2 + 1); g += `<text x="${x + SW / 2}" y="${cy + 4}" class="bgn ${v > 0 ? 'me' : 'op'}">${n}</text>`; }
+      if (tset.has(q)) g += `<circle cx="${x + SW / 2}" cy="${top ? TH - 8 : H - TH + 8}" r="6" class="bgdot"/>`;
+      g += `<rect x="${x}" y="${top ? 0 : H / 2}" width="${SW}" height="${H / 2}" class="bghit" data-q="${q}"/>`;
+    }
+    const bx = 6 * SW + SW / 2, myBar = s.bar[mi], opBar = s.bar[1 - mi];
+    for (let k = 0; k < Math.min(myBar, 4); k++) g += `<circle cx="${bx}" cy="${H / 2 + 20 + k * (R * 2 + 1)}" r="${R}" class="bgc me ${srcs.has(24) ? (bgSel === 24 ? 'sel' : 'can') : ''}"/>`;
+    for (let k = 0; k < Math.min(opBar, 4); k++) g += `<circle cx="${bx}" cy="${H / 2 - 20 - k * (R * 2 + 1)}" r="${R}" class="bgc op"/>`;
+    if (myBar) g += `<rect x="${6 * SW}" y="${H / 2}" width="${SW}" height="${H / 2}" class="bghit" data-q="24"/>`;
+    const pip = (n, used) => `<span class="bgd ${used ? 'used' : ''}">${n}</span>`;
+    let dc = '';
+    if (phase === 'move') { const left = [...s.dice]; dc = (s.last && s.last.dice || s.dice).map((d) => { const i = left.indexOf(d); if (i >= 0) { left.splice(i, 1); return pip(d, 0); } return pip(d, 1); }).join(''); }
+    else if (s.last && s.last.dice && s.last.dice.length) dc = s.last.dice.map((d) => pip(d, 1)).join('');
+    let st, cls = '';
+    if (playing) {
+      if (phase === 'roll') st = myTurn ? 'دورك: ارمِ النرد' : 'دور ' + esc(oppName) + ': ينتظر رمي النرد';
+      else st = myTurn ? (bgSel === null ? 'اختر قطعة لتحريكها' : 'اختر الخانة المضيئة') : 'دور ' + esc(oppName) + ' يحرّك';
+    } else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'أخرجت كل قطعك، فزت'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'أخرج ' + esc(oppName) + ' كل قطعه، خسرت'; cls = 'lose'; }
+    const last = s.last; let lt = '';
+    if (last && last.pass) lt = (last.by === uid ? 'لا تملك حركة، تم تخطي دورك' : 'لا حركة لـ' + esc(oppName) + '، تخطى دوره');
+    else if (last && last.die) lt = (last.by === uid ? 'حرّكت' : 'حرّك ' + esc(oppName)) + (last.hit ? ' وضربتَ قطعة' .replace('وضربتَ', last.by === uid ? 'وضربت' : 'وضرب') : '');
+    const offBtns = targets.filter((e) => e[2] < 0).map((e) => `<button class="btn pri bgoff" data-d="${e[1]}">إخراج بالنرد ${e[1]}</button>`).join('');
+    const ctl = myTurn && phase === 'roll' ? `<div class="actions"><button class="btn pri" id="bgroll">${ico('refresh')}ارمِ النرد</button></div>` : '';
+    const pl = (id, name, you, off, bar) => `<div class="pl ${playing && r.turn === id ? 'turn' : ''}"><div class="mk score">${off}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${bar ? 'على الحاجز: ' + bar : '&nbsp;'}</div></div></div>`;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host, s.off[0], s.bar[0])}${pl(r.guest, r.guest_name, !host, s.off[1], s.bar[1])}</div>
+      <div class="status ${cls}">${st}</div>
+      ${lt ? `<div class="nimhint ${last.by === uid ? 'mine' : ''}">${lt}</div>` : ''}
+      <div class="bgdice">${dc}</div>
+      <svg class="bgsvg" viewBox="0 0 ${W} ${H}">${g}</svg>
+      <div class="bgleg">قطعك فاتحة وتتحرك نحو اليمين السفلي. الرقم في الأعلى هو القطع المُخرَجة.</div>
+      ${offBtns ? `<div class="actions">${offBtns}</div>` : ''}${ctl}
+      <div class="nimrules"><b>قواعد اللعبة</b><ol><li>لكل لاعب 15 قطعة. ارمِ نردين وحرّك قطعك بعدد النقاط، كل نرد حركة.</li><li>لا يمكنك النزول على خانة فيها قطعتان أو أكثر للخصم. قطعة الخصم المنفردة تُضرب وتذهب إلى الحاجز.</li><li>من عنده قطع على الحاجز يُدخلها أولاً في ملعب الخصم.</li><li>عندما تصبح كل قطعك في ملعبك (الربع السفلي الأيمن) تبدأ بإخراجها. من أخرج كل قطعه أولاً فاز.</li><li>الخادم يرمي النرد ويتحقق من كل حركة. إذا لم تملك حركة يُتخطى دورك تلقائياً.</li></ol></div>
+      ${actions(r)}</div>`;
+    const call = async (fn, args) => {
+      if (bgBusy) return; bgBusy = 1;
+      const { data, error } = await sb.rpc(fn, args); bgBusy = 0;
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= (room ? room.version : -1)) { room = data; renderRoom(); }
+    };
+    const rb = document.getElementById('bgroll'); if (rb) rb.onclick = () => call('bg_roll', { p_room: r.id });
+    app.querySelectorAll('.bgoff').forEach((b) => b.onclick = () => { const f = bgSel; bgSel = null; call('bg_move', { p_room: r.id, p_from: f, p_die: +b.dataset.d }); });
+    app.querySelectorAll('.bghit').forEach((el) => el.onclick = () => {
+      const q = +el.dataset.q;
+      if (!myTurn || phase !== 'move') return;
+      if (bgSel !== null && tset.has(q)) { const e = targets.find((t) => t[2] === q); const f = bgSel; bgSel = null; return call('bg_move', { p_room: r.id, p_from: f, p_die: e[1] }); }
+      bgSel = srcs.has(q) && bgSel !== q ? q : null; renderRoom();
+    });
     bindActions(r);
   }
 
