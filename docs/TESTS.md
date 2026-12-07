@@ -23,3 +23,13 @@ Supabase limits anonymous sign-ups (429 over_request_rate_limit, about one per m
 - Backgammon bar entry and bearing off through the UI (the API test covered them).
 - Load tests beyond a few rooms, and slow-network behaviour.
 - iOS Safari and desktop browsers other than Chrome.
+
+## Load test (read path, 7 Dec 2026)
+Script load.py. Read of rooms with one anonymous account, up to 20 concurrent simulated users for 8 s each, 0.2 s think time.
+| Users | Requests | Errors | p50 | p95 |
+|---|---|---|---|---|
+| 2 | 22 | 0 | 0.56 s | 0.63 s |
+| 5 | 69 | 0 | 0.51 s | 0.58 s |
+| 10 | 164 | 0 | 0.22 s | 0.57 s |
+| 20 | 376 | 0 | 0.21 s | 0.53 s |
+Limits of this test: reads only, one account, one client location, short duration. It is not a test of realtime connections or of write-heavy play. Free plan limits were not approached.
