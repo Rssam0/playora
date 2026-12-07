@@ -70,6 +70,7 @@
     { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim' },
     { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots' },
     { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth' },
+    { id: 'man', name: 'المنقلة', desc: 'ازرع البذور واجمع الأكثر', live: true, icon: 'man' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
@@ -202,6 +203,7 @@
     else if (room.status !== 'waiting' && room.game === 'dots') renderDots();
     else if (room.status !== 'waiting' && room.game === 'oth') renderOth();
     else if (room.status !== 'waiting' && room.game === 'chk') renderChk();
+    else if (room.status !== 'waiting' && room.game === 'man') renderMan();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -345,6 +347,35 @@
       if (!myTurn || b.classList.contains('used')) return;
       const { data, error } = await sb.rpc('sos_move', { p_room: r.id, p_cell: +b.dataset.i, p_letter: sosLetter });
       if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
+  /* ---------- Mancala ---------- */
+  function renderMan() {
+    const r = room, host = r.host === uid, s = r.state, b = s.board;
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const lo = host ? 0 : 7, olo = host ? 7 : 0, ms = host ? 6 : 13, os = host ? 13 : 6;
+    const lastPit = s.last ? s.last.pit : -1;
+    const pl = (id, name, you, store) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk score">${b[store]}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، اختر حفرة من صفك' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'جمعت أكثر البذور، فزت'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'جمع خصمك بذوراً أكثر'; cls = 'lose'; }
+    const top = Array.from({ length: 6 }, (_, k) => olo + 5 - k);
+    const bot = Array.from({ length: 6 }, (_, k) => lo + k);
+    const pit = (i, mine) => `<button class="pit ${mine && myTurn && b[i] > 0 ? 'can' : ''} ${i === lastPit ? 'lastp' : ''}" data-p="${i - lo}" ${mine ? '' : 'disabled'}>${b[i]}</button>`;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host, 6)}${pl(r.guest, r.guest_name, !host, 13)}</div>
+      <div class="status ${cls}">${st}</div><div class="sub" style="text-align:center">أنهِ الدور في مخزنك لتلعب مرة أخرى</div>
+      <div class="manboard"><div class="store">${b[os]}</div><div class="mgrid">${top.map((i) => pit(i, false)).join('')}${bot.map((i) => pit(i, true)).join('')}</div><div class="store mine">${b[ms]}</div></div>
+      ${actions(r)}</div>`;
+    app.querySelectorAll('.pit.can').forEach((el) => el.onclick = async () => {
+      app.querySelectorAll('.pit').forEach((x) => x.disabled = true);
+      const { data, error } = await sb.rpc('man_move', { p_room: r.id, p_pit: +el.dataset.p });
+      if (error) { toast(msg(error), true); return renderRoom(); }
       if (data.version >= room.version) { room = data; renderRoom(); }
     });
     bindActions(r);
