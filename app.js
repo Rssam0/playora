@@ -63,10 +63,11 @@
     { id: 'xo', name: 'إكس أو', desc: 'مواجهة سريعة بين لاعبين', live: true, icon: 'x' },
     { id: 'abj', name: 'حيوان نبات جماد', desc: 'تحدي الحروف والسرعة' },
     { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط', live: true, icon: 'c4' },
-    { id: 'dots', name: 'المربعات والنقاط', desc: 'تفكير وتكتيك' },
     { id: 'ships', name: 'معركة السفن', desc: 'تخمين واستراتيجية' },
     { id: 'sos', name: 'إس أو إس', desc: 'كوّن الكلمة وسجّل النقاط', live: true, icon: 'sos' },
     { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim' },
+    { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots' },
+    { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
   function viewHome() {
@@ -195,6 +196,8 @@
     else if (room.status !== 'waiting' && room.game === 'c4') renderC4();
     else if (room.status !== 'waiting' && room.game === 'sos') renderSOS();
     else if (room.status !== 'waiting' && room.game === 'nim') renderNim();
+    else if (room.status !== 'waiting' && room.game === 'dots') renderDots();
+    else if (room.status !== 'waiting' && room.game === 'oth') renderOth();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -370,6 +373,80 @@
       if (error) { toast(msg(error), true); return renderRoom(); }
       if (data.version >= room.version) { room = data; renderRoom(); }
     };
+    bindActions(r);
+  }
+
+  /* ---------- Dots and Boxes ---------- */
+  function renderDots() {
+    const r = room, host = r.host === uid, s = r.state;
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const P = 56, O = 28, last = s.last || {};
+    const pl = (id, name, you, tag) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk score sc-${tag}">${(s.scores && s.scores[id]) || 0}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، ارسم خطاً' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت هذه المباراة'; cls = 'lose'; }
+    let g = '';
+    s.boxes.forEach((o, k) => { if (o) { const br = Math.floor(k / 4), bc = k % 4; g += `<rect x="${O + bc * P + 4}" y="${O + br * P + 4}" width="${P - 8}" height="${P - 8}" rx="6" class="dbox ${o === r.host ? 'bh' : 'bg'}"/>`; } });
+    const edge = (kind, i) => {
+      let x1, y1, x2, y2;
+      if (kind === 'h') { const rr = Math.floor(i / 4), cc = i % 4; x1 = O + cc * P; y1 = O + rr * P; x2 = x1 + P; y2 = y1; }
+      else { const rr = Math.floor(i / 5), cc = i % 5; x1 = O + cc * P; y1 = O + rr * P; x2 = x1; y2 = y1 + P; }
+      const drawn = (kind === 'h' ? s.h : s.v)[i] === 1, isLast = last.kind === kind && last.idx === i;
+      return `<line class="dline ${drawn ? 'on' : ''} ${isLast ? 'lastl' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>` +
+        (drawn || !myTurn ? '' : `<line class="dhit" data-k="${kind}" data-i="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
+    };
+    let eg = '';
+    for (let i = 0; i < 20; i++) eg += edge('h', i) + edge('v', i);
+    let dots = '';
+    for (let rr = 0; rr < 5; rr++) for (let cc = 0; cc < 5; cc++) dots += `<circle class="ddot" cx="${O + cc * P}" cy="${O + rr * P}" r="5"/>`;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host, 'h')}${pl(r.guest, r.guest_name, !host, 'g')}</div>
+      <div class="status ${cls}">${st}</div>
+      <svg class="dotsvg" viewBox="0 0 ${O * 2 + P * 4} ${O * 2 + P * 4}">${g}${eg}${dots}</svg>${actions(r)}</div>`;
+    app.querySelectorAll('.dhit').forEach((b) => b.onclick = async () => {
+      const { data, error } = await sb.rpc('dots_move', { p_room: r.id, p_kind: b.dataset.k, p_idx: +b.dataset.i });
+      if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
+  /* ---------- Othello ---------- */
+  const ODIR = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+  function othFlips(b, p, m) {
+    if (b[p]) return [];
+    const r0 = Math.floor(p / 8), c0 = p % 8; let res = [];
+    ODIR.forEach(([dr, dc]) => {
+      const t = []; let rr = r0 + dr, cc = c0 + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === 3 - m) { t.push(rr * 8 + cc); rr += dr; cc += dc; }
+      if (t.length && rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === m) res = res.concat(t);
+    });
+    return res;
+  }
+  function renderOth() {
+    const r = room, host = r.host === uid, s = r.state, b = s.board;
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid, m = s.marks[uid];
+    const legal = new Set(); if (myTurn) for (let p = 0; p < 64; p++) if (othFlips(b, p, m).length) legal.add(p);
+    const last = s.last ? s.last.cell : -1;
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk"><span class="od o${s.marks[id]}"></span></div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${s.counts[s.marks[id]]} قطعة</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، اختر خانة مضيئة' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت هذه المباراة'; cls = 'lose'; }
+    const note = s.passed ? `<div class="sub" style="text-align:center">لا توجد حركة متاحة لـ ${esc(s.passed === uid ? 'أنت' : oppName)}، تم تمرير الدور</div>` : '';
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div>${note}
+      <div class="othboard" dir="ltr">${b.map((v, i) => `<button class="ocell ${legal.has(i) ? 'legal' : ''} ${last === i ? 'lastc' : ''}" data-i="${i}">${v ? `<span class="od o${v}"></span>` : (legal.has(i) ? '<span class="hint"></span>' : '')}</button>`).join('')}</div>${actions(r)}</div>`;
+    app.querySelectorAll('.ocell').forEach((c) => c.onclick = async () => {
+      if (!legal.has(+c.dataset.i)) return;
+      const { data, error } = await sb.rpc('oth_move', { p_room: r.id, p_cell: +c.dataset.i });
+      if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
     bindActions(r);
   }
 
