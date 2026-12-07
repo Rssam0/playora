@@ -33,3 +33,12 @@ Script load.py. Read of rooms with one anonymous account, up to 20 concurrent si
 | 10 | 164 | 0 | 0.22 s | 0.57 s |
 | 20 | 376 | 0 | 0.21 s | 0.53 s |
 Limits of this test: reads only, one account, one client location, short duration. It is not a test of realtime connections or of write-heavy play. Free plan limits were not approached.
+
+## Group-play tests, 8 Dec 2026 (two real phone-size browsers, host and guest, one account each)
+- Backgammon: full game to the end. Bar entry and bearing off exercised. Both screens showed the same result (15 vs 9), dice and board.
+- Battleship: full game to the end, matching results and reveal on both screens.
+- Guess Who: both players picked secret characters, 4 questions each, then a wrong guess. Both screens showed the correct result and revealed both secret characters identically.
+- Proverb (two-player): all 8 rounds, both answering. Both screens showed the same per-round points and the same final score (45 vs 10).
+- Nim, SOS (API, t18.py): outsider, wrong turn, bad move and occupied cell are rejected. A random full game ends with the right winner. SOS score total equals the number of lines. A move after the end is rejected.
+- XO, Connect Four, Rock Paper Scissors (API, e2e2.py): start, outsider, wrong turn, win detection, full column, hidden choice until both choose, rematch. All as expected.
+Limits: one machine, scripted moves with random choices, two players per room. Not a test of three or more rooms at once or of poor networks.
