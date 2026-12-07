@@ -19,6 +19,9 @@ At 31 KB per visit, 100 GB per month is roughly 3 million page loads. Not a prac
 - Each move is one small database write plus a Realtime update of the room row, delivered to 2 players, so about 2 Realtime messages per move. At 2 million messages per month that is roughly 1 million moves, less if chat is busy. This is arithmetic, not a load test.
 - Database size: games are small rows. 500 MB is far away for this scale; old finished rooms and chat messages should be pruned if usage grows.
 
+## Measured: anonymous sign-ups
+Supabase answers 429 "over_request_rate_limit" after a burst of anonymous sign-ups from one IP, then lets about one through per minute. Many new players behind one network (a school, an internet cafe) can be refused for a while. Existing players keep their session. Measured by repeated sign-up calls on 2026-12-07.
+
 ## Risks
 - The free project pauses after a week without activity. The first visit after a pause fails until the project is resumed in the Supabase dashboard.
 - Hitting the Realtime cap would break live updates for the extra players, not the rules.
