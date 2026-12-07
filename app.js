@@ -18,10 +18,12 @@
     column_full: 'هذا العمود ممتلئ',
     already_chosen: 'اخترت بالفعل في هذه الجولة',
     bad_choice: 'اختيار غير صحيح',
-    bad_column: 'عمود غير صحيح'
+    bad_column: 'عمود غير صحيح',
+    bad_message: 'اكتب رسالة أولاً',
+    too_fast: 'أرسلت رسائل كثيرة، انتظر قليلاً'
   };
   const msg = (e) => { const m = (e && e.message) || ''; return ERR[m] || 'حدث خطأ، حاول مرة أخرى'; };
-  let uid = null, profile = null, room = null, channel = null, poll = null, online = true;
+  let msgs = [], chatBox = null, uid = null, profile = null, room = null, channel = null, poll = null, online = true;
 
   const toastEl = document.getElementById('toast');
   let tt;
@@ -52,7 +54,7 @@
   function teardown() {
     if (channel) { sb.removeChannel(channel); channel = null; }
     if (poll) { clearInterval(poll); poll = null; }
-    room = null;
+    room = null; msgs = []; chatBox = null;
   }
 
   /* ---------- Home ---------- */
@@ -98,6 +100,7 @@
           <button class="btn" id="jn" style="align-self:flex-end">${ico('door')}انضمام</button>
         </div>
       </div>
+      <div class="panel"><div class="qmt">لعب سريع: نختار لك خصماً متاحاً الآن</div><div class="mkrow">${GAMES.filter(g => g.live).map(g => `<button class="btn qm" data-g="${g.id}">${ico('bolt')}${g.name}</button>`).join('')}</div></div>
       <h2>الألعاب</h2>
       <div class="games">${GAMES.map(g => `
         <div class="gcard ${g.live ? 'live' : 'off'}">
@@ -110,6 +113,13 @@
       app.querySelectorAll('.mk').forEach((x) => x.disabled = true);
       const { data, error } = await sb.rpc('create_room', { p_game: b.dataset.g });
       if (error) { app.querySelectorAll('.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
+      location.hash = '#/room/' + data.code;
+    });
+    app.querySelectorAll('.qm').forEach((b) => b.onclick = async () => {
+      app.querySelectorAll('.qm,.mk').forEach((x) => x.disabled = true);
+      toast('جارٍ البحث عن خصم...');
+      const { data, error } = await sb.rpc('quick_match', { p_game: b.dataset.g });
+      if (error) { app.querySelectorAll('.qm,.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
       location.hash = '#/room/' + data.code;
     });
     const go = () => { const c = document.getElementById('jc').value.trim().toUpperCase(); if (c.length === 6) location.hash = '#/room/' + c; else toast('الرمز مكوّن من 6 خانات', true); };
@@ -129,19 +139,59 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + room.id }, (p) => {
         if (p.new && p.new.version >= room.version) { room = p.new; renderRoom(); }
       })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room_id=eq.' + room.id }, (p) => addMsg(p.new))
       .subscribe((s) => { online = s === 'SUBSCRIBED'; const c = document.getElementById('conn'); if (c) paintConn(c); });
+    loadMsgs();
     poll = setInterval(refresh, 3000);
   }
   async function refresh() {
     if (!room) return;
     const { data } = await sb.from('rooms').select('*').eq('id', room.id).maybeSingle();
     if (data && data.version > room.version) { room = data; renderRoom(); }
+    loadMsgs();
+  }
+  /* ---------- Chat ---------- */
+  async function loadMsgs() {
+    if (!room) return;
+    const last = msgs.length ? msgs[msgs.length - 1].id : 0;
+    const { data } = await sb.from('messages').select('*').eq('room_id', room.id).gt('id', last).order('id').limit(100);
+    if (data) data.forEach(addMsg);
+  }
+  function addMsg(m) {
+    if (!room || m.room_id !== room.id || msgs.some((x) => x.id === m.id)) return;
+    msgs.push(m); msgs.sort((a, b) => a.id - b.id);
+    if (chatBox) paintMsgs();
+  }
+  function paintMsgs() {
+    const l = chatBox.querySelector('.cmsgs');
+    l.innerHTML = msgs.length ? msgs.map((m) => `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cn">${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span></div>`).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
+    l.scrollTop = l.scrollHeight;
+  }
+  function mountChat() {
+    if (!chatBox) {
+      chatBox = document.createElement('div'); chatBox.className = 'chat';
+      chatBox.innerHTML = `<div class="ch">${ico('chat')}محادثة الغرفة</div><div class="cmsgs"></div>
+        <form class="cform"><input maxlength="300" placeholder="اكتب رسالة..." autocomplete="off"><button class="btn pri" type="submit">${ico('send')}إرسال</button></form>`;
+      chatBox.querySelector('form').onsubmit = async (e) => {
+        e.preventDefault();
+        const inp = chatBox.querySelector('input'), t = inp.value.trim();
+        if (!t) return;
+        inp.value = '';
+        const { data, error } = await sb.rpc('send_message', { p_room: room.id, p_body: t });
+        if (error) { inp.value = t; return toast(msg(error), true); }
+        addMsg(data);
+      };
+      paintMsgs();
+    }
+    app.appendChild(chatBox);
   }
   function paintConn(c) { c.className = 'conn' + (online ? '' : ' bad'); c.innerHTML = ico('wifi') + (online ? 'متصل' : 'يعاد الاتصال...'); }
 
   function renderRoom() {
-    if (room.status !== 'waiting') { if (room.game === 'rps') return renderRPS(); if (room.game === 'c4') return renderC4(); }
-    return renderXO();
+    if (room.status !== 'waiting' && room.game === 'rps') renderRPS();
+    else if (room.status !== 'waiting' && room.game === 'c4') renderC4();
+    else renderXO();
+    if (room.status !== 'waiting') mountChat();
   }
   function actions(r) {
     return `<div class="actions">${r.status === 'finished' ? `<button class="btn pri" id="rm">${ico('refresh')}مباراة جديدة</button>` : `<button class="btn danger" id="rs">${ico('flag')}استسلام</button>`}<button class="btn ghost" id="lv">${ico('back')}مغادرة</button></div><div class="conn" id="conn"></div>`;
