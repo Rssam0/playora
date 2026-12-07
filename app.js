@@ -313,7 +313,6 @@
   function renderRPS() {
     const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
     const mine = !!(s.chosen && s.chosen[uid]), theirs = !!(s.chosen && s.chosen[oppId]);
-    const solo = !!s.solo;
     const sc = (id) => (s.scores && s.scores[id]) || 0;
     const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' ? (s.chosen && s.chosen[id] ? 'اختار' : 'يفكر...') : '&nbsp;'}</div></div></div>`;
     let st, cls = '';
@@ -687,6 +686,7 @@
   function renderMth() {
     mthLoop();
     const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const solo = !!s.solo;
     const sc = (id) => (s.scores && s.scores[id]) || 0;
     const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${s.phase === 'ask' && s.answered && s.answered[id] ? 'أجاب' : '&nbsp;'}</div></div></div>`;
     let st, cls = '';
