@@ -22,7 +22,7 @@ XO, Rock Paper Scissors, Connect Four, SOS, Nim, Dots and Boxes, Othello, Checke
 - A point with 2 or more enemy checkers is blocked. A single enemy checker is hit and goes to the bar. Checkers on the bar enter first.
 - Bearing off starts when all checkers are in the home board. A larger die may bear off the farthest checker if none is higher.
 - A turn with no legal move is skipped by the server. First to bear off 15 wins.
-- Simplification: the rule "play both dice if possible, and the larger die if only one can be played" is not enforced. No doubling cube, no gammon or backgammon scoring.
+- Dice rule: the server forces you to play as many dice as possible, and the larger die if only one can be played. Doubles give four moves. Self-tests inside migration m18 check this. No doubling cube, no gammon or backgammon scoring.
 
 ### Battleship rules as implemented
 8x8 board, fleet of 4, 3, 3 and 2. Ships are placed in secret and stored server side. Turns alternate every shot. Server answers hit, miss or sunk.
