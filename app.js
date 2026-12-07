@@ -1,0 +1,198 @@
+(function () {
+  const cfg = window.PLAYORA_CONFIG;
+  const sb = supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true } });
+  const app = document.getElementById('app');
+  const ERR = {
+    not_authenticated: 'انتهت الجلسة، أعد تحميل الصفحة',
+    bad_name: 'الاسم يجب أن يكون بين حرف و20 حرفاً',
+    no_profile: 'اكتب اسمك أولاً',
+    room_not_found: 'لا توجد غرفة بهذا الرمز',
+    room_full: 'الغرفة ممتلئة أو بدأت اللعب',
+    room_expired: 'انتهت صلاحية هذه الغرفة',
+    not_in_room: 'أنت لست لاعباً في هذه الغرفة',
+    not_your_turn: 'ليس دورك الآن',
+    cell_taken: 'هذه الخانة مشغولة',
+    not_playing: 'المباراة ليست جارية',
+    too_many_rooms: 'لديك غرف مفتوحة كثيرة، أغلق بعضها أولاً',
+    unknown_game: 'لعبة غير متاحة'
+  };
+  const msg = (e) => { const m = (e && e.message) || ''; return ERR[m] || 'حدث خطأ، حاول مرة أخرى'; };
+  let uid = null, profile = null, room = null, channel = null, poll = null, online = true;
+
+  const toastEl = document.getElementById('toast');
+  let tt;
+  function toast(t, err) {
+    toastEl.textContent = t; toastEl.className = 'toast show' + (err ? ' err' : '');
+    clearTimeout(tt); tt = setTimeout(() => toastEl.className = 'toast', 2600);
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ico = (n, c) => `<svg class="ic ${c || ''}"><use href="#i-${n}"/></svg>`;
+
+  async function ensureAuth() {
+    let { data } = await sb.auth.getSession();
+    if (!data.session) {
+      const r = await sb.auth.signInAnonymously();
+      if (r.error) throw r.error;
+      data = r.data;
+    }
+    uid = data.session.user.id;
+    const p = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    profile = p.data || null;
+    paintMe();
+  }
+  function paintMe() {
+    const me = document.getElementById('me');
+    if (profile) { me.hidden = false; document.getElementById('meName').textContent = profile.display_name; }
+  }
+
+  function teardown() {
+    if (channel) { sb.removeChannel(channel); channel = null; }
+    if (poll) { clearInterval(poll); poll = null; }
+    room = null;
+  }
+
+  /* ---------- Home ---------- */
+  const GAMES = [
+    { id: 'xo', name: 'إكس أو', desc: 'مواجهة سريعة بين لاعبين', live: true, icon: 'x' },
+    { id: 'abj', name: 'حيوان نبات جماد', desc: 'تحدي الحروف والسرعة' },
+    { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط' },
+    { id: 'dots', name: 'المربعات والنقاط', desc: 'تفكير وتكتيك' },
+    { id: 'ships', name: 'معركة السفن', desc: 'تخمين واستراتيجية' },
+    { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة' }
+  ];
+  function viewHome() {
+    teardown();
+    if (!profile) {
+      app.innerHTML = `
+        <section class="hero"><h1>أهلاً بك في بلايورا</h1>
+        <p class="sub">منصة ألعاب عربية لاثنين عبر الإنترنت. اختر اسماً وابدأ اللعب فوراً، دون تسجيل.</p></section>
+        <form class="panel row" id="nameForm">
+          <div class="field"><label for="nm">اسمك في اللعب</label>
+          <input id="nm" maxlength="20" autocomplete="off" placeholder="مثال: حميد" required></div>
+          <button class="btn pri" type="submit">${ico('user')}ابدأ</button>
+        </form>`;
+      document.getElementById('nm').value = localStorage.getItem('pl_name') || '';
+      document.getElementById('nameForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('nm').value.trim();
+        const { error } = await sb.rpc('set_profile', { p_name: name });
+        if (error) return toast(msg(error), true);
+        localStorage.setItem('pl_name', name);
+        profile = { id: uid, display_name: name }; paintMe(); viewHome();
+      };
+      return;
+    }
+    app.innerHTML = `
+      <section class="hero"><h1>العب مع صديق الآن</h1>
+      <p class="sub">أنشئ غرفة وشارك رمزها، أو أدخل رمز غرفة صديقك.</p></section>
+      <div class="panel">
+        <div class="row">
+          <button class="btn pri" id="mk">${ico('plus')}إنشاء غرفة إكس أو</button>
+          <div style="flex:1"></div>
+          <div class="field" style="max-width:220px"><label for="jc">انضم برمز الغرفة</label>
+          <input id="jc" class="code-in" maxlength="6" placeholder="------" autocomplete="off"></div>
+          <button class="btn" id="jn" style="align-self:flex-end">${ico('door')}انضمام</button>
+        </div>
+      </div>
+      <h2>الألعاب</h2>
+      <div class="games">${GAMES.map(g => `
+        <div class="gcard ${g.live ? 'live' : 'off'}">
+          <div class="gicon">${g.live ? ico('x') : ico('grid')}</div>
+          <div class="gname">${g.name}</div><div class="gmeta">${g.desc}</div>
+          <span class="badge ${g.live ? 'ok' : ''}">${g.live ? 'متاحة الآن' : 'قيد التطوير'}</span>
+        </div>`).join('')}</div>
+      <footer>بلايورا</footer>`;
+    document.getElementById('mk').onclick = async (e) => {
+      e.target.disabled = true;
+      const { data, error } = await sb.rpc('create_room', { p_game: 'xo' });
+      if (error) { e.target.disabled = false; return toast(msg(error), true); }
+      location.hash = '#/room/' + data.code;
+    };
+    const go = () => { const c = document.getElementById('jc').value.trim().toUpperCase(); if (c.length === 6) location.hash = '#/room/' + c; else toast('الرمز مكوّن من 6 خانات', true); };
+    document.getElementById('jn').onclick = go;
+    document.getElementById('jc').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  }
+
+  /* ---------- Room ---------- */
+  async function viewRoom(code) {
+    teardown();
+    if (!profile) { sessionStorage.setItem('pl_next', code); location.hash = '#/'; return; }
+    app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">جارٍ فتح الغرفة...</p>';
+    const { data, error } = await sb.rpc('join_room', { p_code: code });
+    if (error) { toast(msg(error), true); location.hash = '#/'; return; }
+    room = data; renderRoom();
+    channel = sb.channel('room-' + room.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + room.id }, (p) => {
+        if (p.new && p.new.version >= room.version) { room = p.new; renderRoom(); }
+      })
+      .subscribe((s) => { online = s === 'SUBSCRIBED'; const c = document.getElementById('conn'); if (c) paintConn(c); });
+    poll = setInterval(refresh, 3000);
+  }
+  async function refresh() {
+    if (!room) return;
+    const { data } = await sb.from('rooms').select('*').eq('id', room.id).maybeSingle();
+    if (data && data.version > room.version) { room = data; renderRoom(); }
+  }
+  function paintConn(c) { c.className = 'conn' + (online ? '' : ' bad'); c.innerHTML = ico('wifi') + (online ? 'متصل' : 'يعاد الاتصال...'); }
+
+  function renderRoom() {
+    const r = room, host = r.host === uid;
+    if (r.status === 'waiting') {
+      app.innerHTML = `<div class="panel lobby">
+        <h1>غرفتك جاهزة</h1><p class="sub">شارك هذا الرمز مع صديقك. تبدأ المباراة فور انضمامه.</p>
+        <div class="code-box"><span class="code" id="cd">${esc(r.code)}</span>
+          <button class="btn" id="cp">${ico('copy')}نسخ</button></div>
+        <p class="sub"><span class="pulse"></span>بانتظار اللاعب الثاني</p>
+        <div style="margin-top:22px"><button class="btn ghost" id="bk">${ico('back')}رجوع</button></div></div>`;
+      document.getElementById('cp').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(r.code) : Promise.reject()).then(() => toast('تم نسخ الرمز'), () => toast('الرمز: ' + r.code)); };
+      document.getElementById('bk').onclick = () => { location.hash = '#/'; };
+      return;
+    }
+    const marks = r.state.marks || {}, board = r.state.board || [], line = r.state.line || [];
+    const oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}">
+      <div class="mk">${ico(marks[id] === 'X' ? 'x' : 'o', marks[id] === 'X' ? 'x' : 'o')}</div>
+      <div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st = '', cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، اختر خانة' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت هذه الجولة'; cls = 'lose'; }
+    app.innerHTML = `<div class="board-wrap">
+      <div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div>
+      <div class="board">${board.map((v, i) => `<button class="cell ${v ? 'used' : ''} ${(!myTurn || v) ? 'lock' : ''} ${line.includes(i) ? 'win' : ''}" data-i="${i}" aria-label="خانة ${i + 1}">${v ? ico(v === 'X' ? 'x' : 'o', v === 'X' ? 'x' : 'o') : ''}</button>`).join('')}</div>
+      <div class="actions">
+        ${r.status === 'finished' ? `<button class="btn pri" id="rm">${ico('refresh')}مباراة جديدة</button>` : `<button class="btn danger" id="rs">${ico('flag')}استسلام</button>`}
+        <button class="btn ghost" id="lv">${ico('back')}مغادرة</button>
+      </div>
+      <div class="conn" id="conn"></div></div>`;
+    paintConn(document.getElementById('conn'));
+    app.querySelectorAll('.cell').forEach((b) => b.onclick = async () => {
+      if (!myTurn || b.classList.contains('used')) return;
+      const { data, error } = await sb.rpc('xo_move', { p_room: r.id, p_cell: +b.dataset.i });
+      if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    const rm = document.getElementById('rm'); if (rm) rm.onclick = async () => {
+      const { data, error } = await sb.rpc('rematch', { p_room: r.id }); if (error) return toast(msg(error), true); room = data; renderRoom();
+    };
+    const rs = document.getElementById('rs'); if (rs) rs.onclick = async () => {
+      if (!confirm('هل تريد الاستسلام؟')) return;
+      const { data, error } = await sb.rpc('resign', { p_room: r.id }); if (error) return toast(msg(error), true); room = data; renderRoom();
+    };
+    document.getElementById('lv').onclick = () => { location.hash = '#/'; };
+  }
+
+  /* ---------- Router ---------- */
+  function route() {
+    const m = location.hash.match(/^#\/room\/([A-Za-z0-9]{6})$/);
+    if (m) return viewRoom(m[1].toUpperCase());
+    const next = sessionStorage.getItem('pl_next');
+    if (next && profile) { sessionStorage.removeItem('pl_next'); location.hash = '#/room/' + next; return; }
+    viewHome();
+  }
+  window.addEventListener('hashchange', route);
+  ensureAuth().then(route).catch((e) => { app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">تعذر الاتصال بالخادم. أعد المحاولة بعد قليل.</p>'; console.error(e); });
+})();
