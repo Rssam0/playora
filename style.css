@@ -231,3 +231,14 @@ body{overflow-x:hidden}
 .abjrow>*{min-width:0;overflow-wrap:anywhere}
 }
 @media(max-width:520px){.abjform{grid-template-columns:minmax(0,1fr)}.abjfield{overflow:hidden}.abjfield span{width:48px}.abjin{width:100%}}
+.bslab{font-weight:600;color:var(--tx2);font-size:14px;margin-top:6px}
+.bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:min(100%,340px);background:linear-gradient(160deg,#18304a,#10203a);border:1px solid var(--bd);padding:6px;border-radius:14px;direction:ltr}
+.bsc{aspect-ratio:1;border:0;border-radius:6px;background:rgba(120,170,230,.14);padding:0;position:relative;cursor:default}
+.bsgrid.enemy .bsc:not(:disabled){cursor:pointer;background:rgba(120,170,230,.28)}
+.bsgrid.enemy .bsc:not(:disabled):active{background:rgba(143,134,242,.6)}
+.bsc.ship{background:#7c8aa8}.bsc.me.ship{box-shadow:inset 0 0 0 2px #aab6d0}
+.bsc.miss::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(255,255,255,.55)}
+.bsc.hit{background:#c4505c}.bsc.hit::after{content:"";position:absolute;inset:28%;border-radius:50%;background:#ffd1a1}
+.bsc.sunk{background:#8e2f3b;box-shadow:inset 0 0 0 2px #ffb4b4}
+.bsc.rev{background:#7c8aa8}
+.bsc:disabled{opacity:1}
