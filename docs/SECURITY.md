@@ -22,9 +22,9 @@ Scope: Supabase schema, functions and the static client. Date: 2026-12-07. This 
 - Dice are rolled on the server with `random()`. Postgres `random()` is not cryptographic. That is fine for a casual game, and not for money.
 
 ## Open items
-1. Anonymous accounts are cheap, so one person can create many accounts. There is no abuse limit on room creation. Add a per-user room cap if the site is shared widely.
+1. Anonymous accounts are cheap, so one person can create many accounts. Supabase rate limits sign-ups per IP, and `create_room` allows at most 6 unfinished rooms per user within 10 minutes (migration m7). There is no limit on moves per second. Add a per-user room cap if the site is shared widely.
 2. Room codes are 6 characters. Guessing a code only lets someone join a waiting room, which is by design.
-3. Finished rooms and chat are not purged yet.
+3. Old rooms are purged hourly by `purge_rooms()` (migration m19, pg_cron job exists): waiting rooms after 3 hours, finished after 2 days, playing rooms idle for more than 1 day. A game updated in the last 24 hours is never deleted. Chat and secrets are removed with the room.
 4. A player can leave mid-game by closing the tab. Resign exists, and there is no timeout to end abandoned games.
 5. Not tested: two real concurrent clients racing the same move (functions lock the room row with `for update`, so this should be safe), and a load test.
 6. The Supabase publishable key is public by design. Security depends on the policies and grants above. Review them after every migration.
