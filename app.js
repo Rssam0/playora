@@ -75,6 +75,7 @@
     { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch' },
     { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl' },
     { id: 'gw', name: 'من هو؟', desc: 'خمّن شخصية خصمك بالأسئلة', live: true, icon: 'gw' },
+    { id: 'bs', name: 'المعركة البحرية', desc: 'أغرق أسطول خصمك قبل أن يغرق أسطولك', live: true, icon: 'bs' },
     { id: 'mathal', name: 'أكمل المثل السوداني', desc: 'أكمل المثل قبل خصمك', live: true, icon: 'mathal' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
@@ -227,6 +228,7 @@
     else if (room.status !== 'waiting' && room.game === 'hl') renderHL();
     else if (room.status !== 'waiting' && room.game === 'mathal') renderMth();
     else if (room.status !== 'waiting' && room.game === 'gw') renderGw();
+    else if (room.status !== 'waiting' && room.game === 'bs') renderBs();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -670,6 +672,76 @@
     if (m2) m2.onclick = () => { gwMode = 'guess'; gwSel = null; renderRoom(); };
     app.querySelectorAll('.gwq [data-q]').forEach((b) => b.onclick = () => call('gw_ask', { p_room: r.id, p_q: +b.dataset.q }));
     const gg = document.getElementById('gwguess'); if (gg) gg.onclick = () => { if (gwSel === null) return; if (!confirm('تأكيد التخمين: ' + GW_NM[gwSel] + '؟ إن أخطأت تخسر المباراة.')) return; const c = gwSel; gwSel = null; call('gw_guess', { p_room: r.id, p_char: c }); };
+    bindActions(r);
+  }
+
+
+  /* ---------- Battleship ---------- */
+  let bsRoom = null, bsShips = null, bsDraft = null, bsBusy = 0;
+  function bsRandom() {
+    const lens = [4, 3, 3, 2], used = new Set(), out = [];
+    for (const n of lens) {
+      for (let t = 0; t < 500; t++) {
+        const h = Math.random() < 0.5, r = Math.floor(Math.random() * (h ? 8 : 8 - n + 1)), c = Math.floor(Math.random() * (h ? 8 - n + 1 : 8));
+        const cells = []; for (let k = 0; k < n; k++) cells.push(h ? r * 8 + c + k : (r + k) * 8 + c);
+        if (cells.some((x) => used.has(x))) continue;
+        cells.forEach((x) => used.add(x)); out.push(cells); break;
+      }
+    }
+    return out.length === 4 ? out : bsRandom();
+  }
+  function bsLoad() {
+    if (bsRoom === room.id) return;
+    bsRoom = room.id; bsShips = null; bsDraft = bsRandom();
+    sb.rpc('bs_mine', { p_room: room.id }).then(({ data }) => { if (data) { bsShips = data; if (room && room.game === 'bs') renderRoom(); } });
+  }
+  function renderBs() {
+    bsLoad();
+    const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const phase = s.phase, playing = r.status === 'playing', myTurn = playing && phase === 'play' && r.turn === uid;
+    const placed = s.placed && s.placed[uid];
+    const over = phase === 'over';
+    const mine = over ? (s.reveal && s.reveal[uid]) : (bsShips || (phase === 'place' && !placed ? bsDraft : null));
+    const oppShips = over && s.reveal ? s.reveal[oppId] : null;
+    const myShots = new Map((s.shots && s.shots[uid] || []).map((x) => [x[0], x[1]]));
+    const oppShots = new Map((s.shots && s.shots[oppId] || []).map((x) => [x[0], x[1]]));
+    const sunkCells = new Set(((s.sunk && s.sunk[uid]) || []).flat());
+    const mineCells = new Set((mine || []).flat()), oppCells = new Set((oppShips || []).flat());
+    const mySunk = (mine || []).filter((sh) => sh.every((x) => oppShots.has(x))).length;
+    let st, cls = '';
+    if (playing) {
+      if (phase === 'place') st = placed ? 'بانتظار ' + esc(oppName) + ' ليرتب أسطوله' : 'رتّب أسطولك ثم أكّد';
+      else st = myTurn ? 'دورك: اختر خانة لقصفها' : 'دور ' + esc(oppName);
+    } else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'أغرقت كل سفن ' + esc(oppName) + '، فزت'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'أغرق ' + esc(oppName) + ' أسطولك، خسرت'; cls = 'lose'; }
+    const last = s.last;
+    const lastTxt = last && phase !== 'place' ? (last.by === uid ? 'قصفتَ: ' : 'قصف ' + esc(oppName) + ': ') + (last.sunk ? 'غرقت سفينة' : last.hit ? 'إصابة' : 'خطأ') : '';
+    const enemyGrid = () => { let h = ''; for (let i = 0; i < 64; i++) {
+      const sh = myShots.get(i), c = ['bsc'];
+      if (sh !== undefined) c.push(sh ? 'hit' : 'miss'); if (sunkCells.has(i)) c.push('sunk'); if (oppCells.has(i) && sh === undefined) c.push('rev');
+      h += `<button class="${c.join(' ')}" data-c="${i}" ${myTurn && sh === undefined ? '' : 'disabled'} aria-label="خانة ${i + 1}"></button>`; } return h; };
+    const myGrid = () => { let h = ''; for (let i = 0; i < 64; i++) {
+      const sh = oppShots.get(i), c = ['bsc', 'me'];
+      if (mineCells.has(i)) c.push('ship'); if (sh !== undefined) c.push(sh ? 'hit' : 'miss');
+      h += `<span class="${c.join(' ')}"></span>`; } return h; };
+    const ctl = playing && phase === 'place' && !placed ? `<div class="actions"><button class="btn" id="bsre">${ico('refresh')}ترتيب عشوائي جديد</button><button class="btn pri" id="bsok">${ico('check')}تأكيد الأسطول</button></div>` : '';
+    const pl = (id, name, you) => `<div class="pl ${playing && phase === 'play' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div></div></div>`;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div>
+      <div class="nimrules"><b>قواعد اللعبة</b><ol><li>لوح 8×8 وأسطول من 4 سفن: أطوالها 4 و3 و3 و2.</li><li>رتّب سفنك سراً (يمكنك تغيير الترتيب العشوائي قبل التأكيد).</li><li>بالدور اقصف خانة في لوح خصمك. يُخبرك الخادم فوراً: إصابة أو خطأ.</li><li>من أغرق كل سفن خصمه أولاً فاز. الخادم وحده يعرف أماكن السفن.</li></ol></div>
+      ${lastTxt ? `<div class="nimhint ${last.by === uid ? 'mine' : ''}">${lastTxt}</div>` : ''}
+      ${phase === 'place' ? '' : `<div class="bslab">لوح ${esc(oppName)}${myTurn ? ' (المس خانة)' : ''}</div><div class="bsgrid enemy">${enemyGrid()}</div>`}
+      <div class="bslab">أسطولك${phase === 'place' ? '' : ' (' + (4 - mySunk) + ' من 4 سليمة)'}</div><div class="bsgrid">${myGrid()}</div>
+      ${ctl}${actions(r)}</div>`;
+    const call = async (fn, args) => {
+      if (bsBusy) return; bsBusy = 1;
+      const { data, error } = await sb.rpc(fn, args); bsBusy = 0;
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= (room ? room.version : -1)) { room = data; renderRoom(); }
+    };
+    app.querySelectorAll('.bsgrid.enemy .bsc').forEach((b) => b.onclick = () => call('bs_shoot', { p_room: r.id, p_cell: +b.dataset.c }));
+    const re = document.getElementById('bsre'); if (re) re.onclick = () => { bsDraft = bsRandom(); renderRoom(); };
+    const ok = document.getElementById('bsok'); if (ok) ok.onclick = async () => { const d = bsDraft; bsShips = d; await call('bs_place', { p_room: r.id, p_ships: d }); };
     bindActions(r);
   }
 
