@@ -8,6 +8,7 @@ Date: 2026-12-07. API tests are Python scripts that sign up anonymous users and 
 | Turn rules (all games) | outsider move, wrong turn, move in wrong phase, move after game over | Rejected with the right error |
 | Win detection | XO, Connect Four, Battleship (all sunk), Backgammon (15 off) | Pass |
 | Backgammon | full random game on server: 345 steps, 31 hits, 4 forced passes, winner with 15 off; 15 checkers per side at every step; illegal move from point 99 rejected | Pass |
+| Backgammon dice rule (m18) | self-tests in the migration (larger die forced, order that allows both dice forced); full random game again: 304 steps, 32 hits, 6 passes, 15 off | Pass |
 | Battleship | overlap, wrapped ship, wrong fleet, outsider, early shot, duplicate shot, secrets not in state until game over | Pass |
 | Hidden data | secrets tables not readable by members or outsiders | Pass |
 | Phone UI (393px, Android UA) | all lobby and game screens, no horizontal overflow, Battleship v2 ships, Backgammon roll/select/move | Pass, against a bot opponent |
