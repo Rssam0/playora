@@ -74,6 +74,7 @@
     { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm' },
     { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch' },
     { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl' },
+    { id: 'gw', name: 'من هو؟', desc: 'خمّن شخصية خصمك بالأسئلة', live: true, icon: 'gw' },
     { id: 'mathal', name: 'أكمل المثل السوداني', desc: 'أكمل المثل قبل خصمك', live: true, icon: 'mathal' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
@@ -213,6 +214,7 @@
     else if (room.status !== 'waiting' && room.game === 'wch') renderWch();
     else if (room.status !== 'waiting' && room.game === 'hl') renderHL();
     else if (room.status !== 'waiting' && room.game === 'mathal') renderMth();
+    else if (room.status !== 'waiting' && room.game === 'gw') renderGw();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -565,6 +567,97 @@
       if (error) { toast(msg(error), true); return renderRoom(); }
       if (data.version >= room.version) { room = data; renderRoom(); }
     }; }
+    bindActions(r);
+  }
+
+  /* ---------- Guess Who ---------- */
+  const GW_NM = ['أحمد','محمد','عثمان','خالد','يوسف','عمر','حسن','إبراهيم','بشير','طارق','فاطمة','آمنة','مريم','سارة','هدى','نور','زينب','ليلى','سلمى','أميرة'];
+  const GW_CH = [["m","black",0,0,1,"tan",1],["m","brown",1,0,0,"dark",0],["m","gray",0,1,1,"dark",1],["m","none",1,0,0,"tan",1],["m","black",0,1,0,"light",0],["m","red",0,0,1,"light",1],["m","brown",0,0,0,"dark",1],["m","none",0,1,1,"tan",0],["m","gray",1,0,1,"dark",0],["m","black",1,1,0,"tan",1],["f","black",0,0,0,"dark",1],["f","brown",1,0,0,"tan",0],["f","red",0,1,0,"light",1],["f","black",1,0,0,"light",1],["f","gray",1,1,0,"tan",0],["f","brown",0,0,0,"light",1],["f","black",0,1,0,"dark",0],["f","red",1,0,0,"tan",1],["f","brown",0,1,0,"dark",1],["f","gray",0,0,0,"light",0]];
+  const GW_Q = ['هل هو ذكر؟','هل شعره أسود؟','هل شعره بني؟','هل شعره أحمر؟','هل شعره رمادي؟','هل هو أصلع؟','هل يلبس نظارة؟','هل يلبس قبعة؟','هل لديه لحية؟','هل بشرته داكنة؟','هل بشرته فاتحة؟','هل هو مبتسم؟'];
+  const GW_SKIN = { dark: '#8a5a3c', tan: '#c58c5e', light: '#f1c9a5' };
+  const GW_HAIR = { black: '#1c1c24', brown: '#5a3a24', red: '#b5482a', gray: '#b9bcc4' };
+  const GW_SHIRT = ['#3b4a8f', '#2f6f6a', '#7a3b6b', '#8a5a2f', '#3a5f9c'];
+  function gwAvatar(i) {
+    const [g, hair, gl, hat, bd, sk, sm] = GW_CH[i], skin = GW_SKIN[sk], hc = GW_HAIR[hair] || '#333';
+    let s = `<svg viewBox="0 0 80 80" class="gwav" aria-hidden="true"><rect width="80" height="80" rx="14" fill="#1b1d2b"/><path d="M12 80Q14 64 40 62Q66 64 68 80Z" fill="${GW_SHIRT[i % 5]}"/>`;
+    if (g === 'f' && hair !== 'none') s += `<path d="M21 36Q21 12 40 12Q59 12 59 36L61 66Q40 70 19 66Z" fill="${hc}"/>`;
+    s += `<ellipse cx="40" cy="42" rx="17" ry="21" fill="${skin}"/>`;
+    if (bd) s += `<path d="M24 46Q40 80 56 46Q50 60 40 60Q30 60 24 46Z" fill="${hc}"/>`;
+    if (hair !== 'none') s += `<path d="M22 38Q22 14 40 14Q58 14 58 38Q50 25 40 25Q30 25 22 38Z" fill="${hc}"/>`;
+    if (hat) s += `<ellipse cx="40" cy="24" rx="25" ry="4" fill="#d8b04a"/><path d="M26 24Q26 8 40 8Q54 8 54 24Z" fill="#c99b2e"/>`;
+    s += `<circle cx="33" cy="41" r="1.8" fill="#222"/><circle cx="47" cy="41" r="1.8" fill="#222"/>`;
+    if (gl) s += `<g fill="none" stroke="#e8e8f0" stroke-width="1.6"><circle cx="33" cy="41" r="5.5"/><circle cx="47" cy="41" r="5.5"/><path d="M38.5 41h3"/></g>`;
+    s += sm ? `<path d="M34 53Q40 59 46 53" fill="none" stroke="#3a1f1f" stroke-width="1.8" stroke-linecap="round"/>` : `<path d="M35 55H45" fill="none" stroke="#3a1f1f" stroke-width="1.8" stroke-linecap="round"/>`;
+    return s + '</svg>';
+  }
+  let gwRoom = null, gwMine = null, gwOut = new Set(), gwSel = null, gwMode = 'ask', gwBusy = false;
+  function gwLoad() {
+    if (gwRoom === room.id) return;
+    gwRoom = room.id; gwMine = null; gwSel = null; gwMode = 'ask'; gwOut = new Set();
+    try { gwOut = new Set(JSON.parse(localStorage.getItem('gwo:' + room.id) || '[]')); } catch (e) {}
+    sb.rpc('gw_mine', { p_room: room.id }).then(({ data }) => { if (data !== null && data !== undefined) { gwMine = data; if (room && room.game === 'gw') renderRoom(); } });
+  }
+  function renderGw() {
+    gwLoad();
+    const r = room, host = r.host === uid, s = r.state, oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && s.phase === 'play' && r.turn === uid;
+    const picked = s.picked && s.picked[uid];
+    const over = s.phase === 'over';
+    const myCh = over ? s.secrets[uid] : gwMine;
+    const oppCh = over ? s.secrets[host ? r.guest : r.host] : null;
+    let st, cls = '';
+    if (r.status === 'playing') {
+      if (s.phase === 'pick') st = picked ? 'بانتظار ' + esc(oppName) + ' ليختار شخصيته' : 'اختر شخصيتك السرية';
+      else st = myTurn ? 'دورك الآن' : 'دور ' + esc(oppName);
+    } else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : (s.guesser === uid ? 'خمّنت الشخصية، فزت' : 'أخطأ خصمك في التخمين، فزت'); cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : (s.guesser === uid ? 'تخمينك خاطئ، خسرت' : 'خمّن خصمك شخصيتك، خسرت'); cls = 'lose'; }
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    const asked = new Set((s.log || []).filter((l) => l.by === uid).map((l) => l.q));
+    const hint = r.status !== 'playing' ? '' : s.phase === 'pick' ? (picked ? '' : 'المس وجهاً لتختاره ثم اضغط تأكيد. خصمك لن يعرف اختيارك.') : !myTurn ? 'انتظر حتى يسأل خصمك أو يخمّن' : gwMode === 'ask' ? 'اختر سؤالاً. الجواب نعم أو لا. بعده يتحول الدور لخصمك.' : 'المس الوجه الذي تظن أنه شخصية خصمك ثم اضغط تأكيد التخمين.';
+    const card = (i) => {
+      const cls2 = ['gwc'];
+      if (s.phase === 'play' && gwOut.has(i)) cls2.push('out');
+      if (gwSel === i) cls2.push('sel');
+      if (myCh === i) cls2.push('mine');
+      if (over && oppCh === i) cls2.push('opp');
+      return `<button class="${cls2.join(' ')}" data-i="${i}" ${r.status !== 'playing' ? 'disabled' : ''} aria-label="${GW_NM[i]}">${gwAvatar(i)}<span>${GW_NM[i]}</span></button>`;
+    };
+    const mineBox = myCh !== null && myCh !== undefined ? `<div class="gwmine">${gwAvatar(myCh)}<div><div class="sub">شخصيتك السرية</div><b>${GW_NM[myCh]}</b></div></div>` : '';
+    const oppBox = over && oppCh !== null ? `<div class="gwmine">${gwAvatar(oppCh)}<div><div class="sub">شخصية ${esc(oppName)}</div><b>${GW_NM[oppCh]}</b></div></div>` : '';
+    const log = (s.log || []).slice().reverse().slice(0, 14).map((l) => `<li><span>${l.by === uid ? 'أنت' : esc(oppName)}</span> ${GW_Q[l.q]} <b class="${l.a ? 'yes' : 'no'}">${l.a ? 'نعم' : 'لا'}</b></li>`).join('');
+    let ctl = '';
+    if (r.status === 'playing' && s.phase === 'pick' && !picked) ctl = `<div class="actions"><button class="btn pri" id="gwpick" ${gwSel === null ? 'disabled' : ''}>${ico('check')}${gwSel === null ? 'اختر وجهاً أولاً' : 'تأكيد: ' + GW_NM[gwSel] + ' شخصيتي'}</button></div>`;
+    else if (myTurn) ctl = `<div class="gwtabs"><button class="btn ${gwMode === 'ask' ? 'pri' : 'ghost'}" id="gwm1">اسأل سؤالاً</button><button class="btn ${gwMode === 'guess' ? 'pri' : 'ghost'}" id="gwm2">خمّن الشخصية</button></div>` +
+      (gwMode === 'ask' ? `<div class="gwq">${GW_Q.map((q, k) => `<button class="btn ghost" data-q="${k}" ${asked.has(k) ? 'disabled' : ''}>${q}</button>`).join('')}</div>` : `<div class="actions"><button class="btn pri" id="gwguess" ${gwSel === null ? 'disabled' : ''}>${ico('check')}${gwSel === null ? 'اختر وجهاً أولاً' : 'تأكيد التخمين: ' + GW_NM[gwSel]}</button></div>`);
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div>
+      <div class="nimrules"><b>قواعد اللعبة</b><ol><li>كل لاعب يختار شخصية سرية من اللوح.</li><li>بالدور اسأل سؤال نعم أو لا عن شخصية خصمك، وجوابه يصلك فوراً.</li><li>المس الوجوه لتشطبها حسب الأجوبة (الشطب يظهر عندك فقط).</li><li>حين تعرف الشخصية اضغط خمّن. تخمين صحيح فوز، وتخمين خاطئ خسارة.</li></ol></div>
+      ${hint ? `<div class="nimhint ${myTurn || (s.phase === 'pick' && !picked) ? 'mine' : ''}">${hint}</div>` : ''}
+      ${mineBox}${oppBox}
+      <div class="gwgrid">${GW_NM.map((_, i) => card(i)).join('')}</div>
+      ${ctl}
+      ${log ? `<ul class="gwlog">${log}</ul>` : ''}
+      ${actions(r)}</div>`;
+    const sv = () => { try { localStorage.setItem('gwo:' + r.id, JSON.stringify([...gwOut])); } catch (e) {} };
+    app.querySelectorAll('.gwc').forEach((b) => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (s.phase === 'pick' && !picked) gwSel = i;
+      else if (myTurn && gwMode === 'guess') gwSel = i;
+      else if (s.phase === 'play') { if (gwOut.has(i)) gwOut.delete(i); else gwOut.add(i); sv(); }
+      renderRoom();
+    });
+    const call = async (fn, args) => {
+      if (gwBusy) return; gwBusy = true;
+      const { data, error } = await sb.rpc(fn, args); gwBusy = false;
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    };
+    const gp = document.getElementById('gwpick'); if (gp) gp.onclick = async () => { if (gwSel === null) return; const c = gwSel; gwMine = c; await call('gw_pick', { p_room: r.id, p_char: c }); gwSel = null; };
+    const m1 = document.getElementById('gwm1'), m2 = document.getElementById('gwm2');
+    if (m1) m1.onclick = () => { gwMode = 'ask'; gwSel = null; renderRoom(); };
+    if (m2) m2.onclick = () => { gwMode = 'guess'; gwSel = null; renderRoom(); };
+    app.querySelectorAll('.gwq [data-q]').forEach((b) => b.onclick = () => call('gw_ask', { p_room: r.id, p_q: +b.dataset.q }));
+    const gg = document.getElementById('gwguess'); if (gg) gg.onclick = () => { if (gwSel === null) return; if (!confirm('تأكيد التخمين: ' + GW_NM[gwSel] + '؟ إن أخطأت تخسر المباراة.')) return; const c = gwSel; gwSel = null; call('gw_guess', { p_room: r.id, p_char: c }); };
     bindActions(r);
   }
 
