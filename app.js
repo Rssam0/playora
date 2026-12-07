@@ -74,6 +74,7 @@
     { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm' },
     { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch' },
     { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl' },
+    { id: 'mathal', name: 'أكمل المثل السوداني', desc: 'أكمل المثل قبل خصمك', live: true, icon: 'mathal' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
@@ -211,6 +212,7 @@
     else if (room.status !== 'waiting' && room.game === 'abj') renderAbj();
     else if (room.status !== 'waiting' && room.game === 'wch') renderWch();
     else if (room.status !== 'waiting' && room.game === 'hl') renderHL();
+    else if (room.status !== 'waiting' && room.game === 'mathal') renderMth();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -566,6 +568,54 @@
     bindActions(r);
   }
 
+  /* ---------- Complete the Sudanese proverb ---------- */
+  let mthTimer = null, mthBusy = 0, mthPicked = null;
+  function mthLoop() {
+    if (mthTimer) return;
+    mthTimer = setInterval(async () => {
+      if (!room || room.game !== 'mathal' || room.status !== 'playing') return;
+      const s = room.state, now = Date.now() / 1000, t = document.getElementById('mtht');
+      let need = false;
+      if (s.phase === 'prep') need = true;
+      else if (s.phase === 'ask') { if (t) t.textContent = Math.max(0, Math.ceil(s.deadline - now)) + ' ث'; need = now > s.deadline + 2.5; }
+      else if (s.phase === 'reveal') need = now > s.rdeadline + 0.6;
+      if (need && !mthBusy) {
+        mthBusy = 1; const { data } = await sb.rpc('mth_tick', { p_room: room.id }); mthBusy = 0;
+        if (data && data.version >= room.version) { room = data; renderRoom(); }
+      }
+    }, 1000);
+  }
+  function renderMth() {
+    mthLoop();
+    const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const sc = (id) => (s.scores && s.scores[id]) || 0;
+    const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${s.phase === 'ask' && s.answered && s.answered[id] ? 'أجاب' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = s.phase === 'prep' ? 'جاري تجهيز المثل...' : s.phase === 'ask' ? (s.answered[uid] ? 'بانتظار ' + esc(oppName) : 'اختر تكملة المثل الصحيحة') : (s.pts[uid] > 0 ? 'إجابة صحيحة' : 'إجابة غير صحيحة');
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'فاز خصمك بالمباراة'; cls = 'lose'; }
+    let body = '';
+    if (r.status === 'playing' && s.phase !== 'prep') {
+      const opts = s.options || [];
+      const mark = (i) => s.phase === 'reveal' ? (i === s.correct ? 'right' : (s.picks[uid] === i ? 'wrong' : '')) : (mthPicked === i || (s.answered[uid] && mthPicked === i) ? 'sel' : '');
+      body = `<div class="mthcard"><div class="sub">المثل رقم ${s.round} من ${s.rounds}</div><div class="mthhead">${esc(s.head)} <span class="mthgap">...</span></div>
+        ${s.phase === 'ask' ? '<div class="abjtimer" id="mtht"></div>' : `<div class="mthfull">${esc(s.full)}</div><div class="sub" style="text-align:center">أنت ${s.pts[uid]} نقطة، ${esc(oppName)} ${s.pts[oppId]} نقطة${s.picks[oppId] === -1 ? ' (لم يجب)' : ''}</div>`}
+        <div class="mthopts">${opts.map((o, i) => `<button class="mthopt ${mark(i)} ${s.picks && s.picks[oppId] === i && s.phase === 'reveal' ? 'opp' : ''}" data-i="${i}" ${s.phase === 'ask' && !s.answered[uid] ? '' : 'disabled'}>${esc(o)}</button>`).join('')}</div>
+        <div class="sub" style="text-align:center">صحيح 10 نقاط، وأسرع إجابة صحيحة تأخذ 5 نقاط إضافية</div></div>`;
+    } else if (r.status === 'finished') {
+      body = `<div class="abjlog">${(s.log || []).map((l) => `<div class="abjrow" style="grid-template-columns:1fr 54px 54px"><span class="ans" style="text-align:right">${esc(l.full)}</span><span class="pt">${l.pts[uid]}</span><span class="pt">${l.pts[oppId]}</span></div>`).join('')}</div><div class="sub" style="text-align:center">المجموع: أنت ${sc(uid)} مقابل ${sc(oppId)}</div>`;
+    } else body = '<div class="sub" style="text-align:center;margin:40px 0">لحظات...</div>';
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div><div class="status ${cls}">${st}</div>${body}${actions(r)}</div>`;
+    app.querySelectorAll('.mthopt').forEach((b) => b.onclick = async () => {
+      if (s.phase !== 'ask' || s.answered[uid]) return; mthPicked = +b.dataset.i; app.querySelectorAll('.mthopt').forEach((x) => x.disabled = true); b.classList.add('sel');
+      const { data, error } = await sb.rpc('mth_answer', { p_room: r.id, p_pick: mthPicked });
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
   /* ---------- Mancala ---------- */
   function renderMan() {
     const r = room, host = r.host === uid, s = r.state, b = s.board;
@@ -601,24 +651,31 @@
     const r = room, host = r.host === uid, s = r.state, heaps = s.heaps;
     const oppName = host ? r.guest_name : r.host_name;
     const myTurn = r.status === 'playing' && r.turn === uid;
-    if (!myTurn || (nimSel && nimSel.h >= 0 && heaps[nimSel.h] < nimSel.from + 1)) nimSel = null;
-    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    if (!myTurn || (nimSel && heaps[nimSel.h] < 1)) nimSel = null;
+    if (nimSel && nimSel.n > heaps[nimSel.h]) nimSel.n = heaps[nimSel.h];
+    const total = heaps.reduce((p, c) => p + c, 0);
     let st, cls = '';
-    if (r.status === 'playing') st = myTurn ? 'دورك، اختر قطعاً من صف واحد' : 'بانتظار حركة ' + esc(oppName);
+    if (r.status === 'playing') st = myTurn ? 'دورك الآن' : 'دور ' + esc(oppName);
     else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'أخذت آخر قطعة، فزت'; cls = 'win'; }
-    else { st = r.result === 'resign' ? 'استسلمت' : 'أخذ خصمك آخر قطعة'; cls = 'lose'; }
-    const cnt = nimSel ? heaps[nimSel.h] - nimSel.from : 0;
+    else { st = r.result === 'resign' ? 'استسلمت' : 'أخذ خصمك آخر قطعة، خسرت'; cls = 'lose'; }
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    const hint = r.status !== 'playing' ? '' : !myTurn ? 'انتظر حتى ينتهي خصمك من دوره' : !nimSel ? 'الخطوة 1: المس صفاً لتختاره' : (nimSel.n === total ? 'ستأخذ كل القطع المتبقية وتفوز' : (heaps[nimSel.h] === nimSel.n && total - nimSel.n === 0 ? '' : 'الخطوة 2: حدد عدد القطع بالأزرار ثم اضغط خذ'));
+    const last = s.last ? `<div class="sub" style="text-align:center">آخر حركة: ${s.last.by === uid ? 'أنت' : esc(oppName)} أخذ ${s.last.count} من الصف ${s.last.heap + 1}</div>` : '';
     app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
-      <div class="status ${cls}">${st}</div><div class="sub" style="text-align:center">من يأخذ آخر قطعة يفوز</div>
-      <div class="nimboard">${heaps.map((n, h) => `<div class="nimrow">${Array.from({ length: n }, (_, j) => `<button class="stone ${nimSel && nimSel.h === h && j >= nimSel.from ? 'sel' : ''} ${myTurn ? '' : 'lock'}" data-h="${h}" data-j="${j}" aria-label="قطعة"></button>`).join('') || '<span class="nimempty">فارغ</span>'}</div>`).join('')}</div>
-      ${myTurn ? `<div class="actions"><button class="btn pri" id="nimgo" ${cnt ? '' : 'disabled'}>${ico('check')}خذ ${cnt || ''} ${cnt ? 'قطع' : ''}</button></div>` : ''}
+      <div class="status ${cls}">${st}</div>
+      <div class="nimrules"><b>قواعد اللعبة</b><ol><li>في دورك اختر صفاً واحداً فقط، وخذ منه قطعة أو أكثر.</li><li>الدور ينتقل لخصمك بعد كل حركة.</li><li>من يأخذ <b>آخر قطعة</b> على اللوح هو الفائز.</li></ol></div>
+      ${hint ? `<div class="nimhint ${myTurn ? 'mine' : ''}">${hint}</div>` : ''}
+      <div class="nimboard">${heaps.map((n, h) => `<button class="nimrow ${nimSel && nimSel.h === h ? 'on' : ''} ${n ? '' : 'gone'}" data-h="${h}" ${myTurn && n ? '' : 'disabled'} aria-label="الصف ${h + 1}"><span class="rn">${h + 1}</span><span class="stones">${Array.from({ length: n }, (_, j) => `<i class="stone ${nimSel && nimSel.h === h && j >= n - nimSel.n ? 'sel' : ''}"></i>`).join('') || '<em class="nimempty">فارغ</em>'}</span></button>`).join('')}</div>
+      ${myTurn ? `<div class="nimctl"><button class="btn" id="nimm" ${nimSel && nimSel.n > 1 ? '' : 'disabled'} aria-label="أقل">−</button><div class="nimcnt">${nimSel ? nimSel.n : 0}<span>قطع</span></div><button class="btn" id="nimp" ${nimSel && nimSel.n < heaps[nimSel.h] ? '' : 'disabled'} aria-label="أكثر">+</button></div>
+      <div class="actions"><button class="btn pri" id="nimgo" ${nimSel ? '' : 'disabled'}>${ico('check')}${nimSel ? `خذ ${nimSel.n} من الصف ${nimSel.h + 1}` : 'اختر صفاً أولاً'}</button></div>` : last}
       ${actions(r)}</div>`;
-    app.querySelectorAll('.stone').forEach((b) => b.onclick = () => {
-      if (!myTurn) return; nimSel = { h: +b.dataset.h, from: +b.dataset.j }; renderRoom();
-    });
+    app.querySelectorAll('.nimrow').forEach((b) => b.onclick = () => { if (!myTurn) return; const h = +b.dataset.h; nimSel = (nimSel && nimSel.h === h) ? nimSel : { h, n: 1 }; renderRoom(); });
+    const mn = document.getElementById('nimm'), pp = document.getElementById('nimp');
+    if (mn) mn.onclick = () => { if (nimSel && nimSel.n > 1) { nimSel.n--; renderRoom(); } };
+    if (pp) pp.onclick = () => { if (nimSel && nimSel.n < heaps[nimSel.h]) { nimSel.n++; renderRoom(); } };
     const go = document.getElementById('nimgo'); if (go) go.onclick = async () => {
-      if (!nimSel) return; const sel = nimSel, count = heaps[sel.h] - sel.from; nimSel = null;
-      const { data, error } = await sb.rpc('nim_move', { p_room: r.id, p_heap: sel.h, p_count: count });
+      if (!nimSel) return; const sel = nimSel; nimSel = null; go.disabled = true;
+      const { data, error } = await sb.rpc('nim_move', { p_room: r.id, p_heap: sel.h, p_count: sel.n });
       if (error) { toast(msg(error), true); return renderRoom(); }
       if (data.version >= room.version) { room = data; renderRoom(); }
     };
