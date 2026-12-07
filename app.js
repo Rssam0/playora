@@ -695,6 +695,26 @@
     bsRoom = room.id; bsShips = null; bsDraft = bsRandom();
     sb.rpc('bs_mine', { p_room: room.id }).then(({ data }) => { if (data) { bsShips = data; if (room && room.game === 'bs') renderRoom(); } });
   }
+
+  const BS_FIRE = '<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="14" fill="rgba(30,30,40,.45)"/><g class="fl"><path d="M20 3C22 12 31 14 31 25 31 32 26 37 20 37 14 37 9 32 9 25 9 18 14 16 15 9 17 13 18 11 20 3Z" fill="#ff6a1a"/><path d="M20 15C21 20 26 21 26 27 26 31 23 34 20 34 17 34 14 31 14 27 14 23 17 22 17 18 18 20 19 18 20 15Z" fill="#ffd24a"/></g></svg>';
+  const BS_SPLASH = '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="15" ry="5" fill="none" stroke="#dff1ff" stroke-width="1.6" opacity=".85"/><ellipse cx="20" cy="27" rx="8" ry="3" fill="none" stroke="#dff1ff" stroke-width="1.6"/><path d="M20 24C18 18 14 15 12 11M20 24C20 17 20 13 20 7M20 24C22 18 26 15 28 11" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="12" cy="10" r="2.3" fill="#fff"/><circle cx="20" cy="6" r="2.3" fill="#fff"/><circle cx="28" cy="10" r="2.3" fill="#fff"/></svg>';
+  function bsKind(sh, all) { if (!all) return 0; const n = sh.length; let k = 0; for (const o of all) { if (o[0] === sh[0]) return k; if (o.length === n) k++; } return 0; }
+  function bsHull(n, k) {
+    const W = 40 * n; let ports = '';
+    for (let x = 14; x < W - 34; x += 12) ports += `<circle cx="${x}" cy="25.5" r="1.7" fill="#1b2744"/>`;
+    let sup = '';
+    if (n === 4) sup = `<circle cx="34" cy="20" r="7.5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/><rect x="66" y="5" width="28" height="15" rx="2" fill="#eef2fa"/><rect x="70" y="8" width="20" height="4" fill="#4b6fb0"/><rect x="100" y="2" width="11" height="16" rx="2" fill="#c4505c"/><rect x="100" y="2" width="11" height="4" fill="#2a2f45"/>`;
+    else if (n === 3 && !k) sup = `<rect x="40" y="6" width="26" height="14" rx="2" fill="#eef2fa"/><rect x="44" y="9" width="18" height="4" fill="#4b6fb0"/><rect x="74" y="3" width="10" height="15" rx="2" fill="#3f9d98"/><rect x="74" y="3" width="10" height="4" fill="#2a2f45"/>`;
+    else if (n === 3) sup = `<circle cx="28" cy="20" r="7" fill="#6d7a98" stroke="#dfe6f5" stroke-width="1"/><rect x="28" y="18.5" width="14" height="3" fill="#4a5572"/><circle cx="90" cy="20" r="7" fill="#6d7a98" stroke="#dfe6f5" stroke-width="1"/><rect x="90" y="18.5" width="14" height="3" fill="#4a5572"/><rect x="48" y="7" width="22" height="13" rx="2" fill="#eef2fa"/><rect x="58" y="0" width="2" height="8" fill="#dfe6f5"/>`;
+    else sup = `<rect x="24" y="8" width="22" height="12" rx="2" fill="#eef2fa"/><rect x="28" y="11" width="14" height="4" fill="#4b6fb0"/><rect x="34" y="0" width="2" height="9" fill="#dfe6f5"/><path d="M36 1L48 5L36 5Z" fill="#e66d78"/>`;
+    return `<path d="M3 11H${W - 26}Q${W - 6} 13 ${W - 2} 20Q${W - 6} 27 ${W - 26} 29H3Q1 20 3 11Z" fill="#7d8bab" stroke="#e6ecf8" stroke-width="1.6"/><path d="M8 15H${W - 30}L${W - 12} 20L${W - 30} 25H8Z" fill="#a9b6d1"/><path d="M3 24H${W - 24}Q${W - 8} 24.5 ${W - 3} 21Q${W - 6} 27 ${W - 26} 29H3Q1.5 26.5 3 24Z" fill="#2f3b5c"/>${ports}${sup}`;
+  }
+  function bsShip(cells, k, cls) {
+    const n = cells.length, h = cells[1] === cells[0] + 1, r = Math.floor(cells[0] / 8), c = cells[0] % 8, W = 40 * n;
+    const st = `left:${c * 12.5}%;top:${r * 12.5}%;width:${(h ? n : 1) * 12.5}%;height:${(h ? 1 : n) * 12.5}%`;
+    const g = bsHull(n, k);
+    return `<div class="bsship ${cls} ${h ? 'hz' : 'vt'}" style="${st}"><svg viewBox="${h ? `0 0 ${W} 40` : `0 0 40 ${W}`}" preserveAspectRatio="none">${h ? g : `<g transform="translate(40,0) rotate(90)">${g}</g>`}</svg></div>`;
+  }
   function renderBs() {
     bsLoad();
     const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
@@ -716,14 +736,22 @@
     else { st = r.result === 'resign' ? 'استسلمت' : 'أغرق ' + esc(oppName) + ' أسطولك، خسرت'; cls = 'lose'; }
     const last = s.last;
     const lastTxt = last && phase !== 'place' ? (last.by === uid ? 'قصفتَ: ' : 'قصف ' + esc(oppName) + ': ') + (last.sunk ? 'غرقت سفينة' : last.hit ? 'إصابة' : 'خطأ') : '';
-    const enemyGrid = () => { let h = ''; for (let i = 0; i < 64; i++) {
-      const sh = myShots.get(i), c = ['bsc'];
-      if (sh !== undefined) c.push(sh ? 'hit' : 'miss'); if (sunkCells.has(i)) c.push('sunk'); if (oppCells.has(i) && sh === undefined) c.push('rev');
-      h += `<button class="${c.join(' ')}" data-c="${i}" ${myTurn && sh === undefined ? '' : 'disabled'} aria-label="خانة ${i + 1}"></button>`; } return h; };
-    const myGrid = () => { let h = ''; for (let i = 0; i < 64; i++) {
-      const sh = oppShots.get(i), c = ['bsc', 'me'];
-      if (mineCells.has(i)) c.push('ship'); if (sh !== undefined) c.push(sh ? 'hit' : 'miss');
-      h += `<span class="${c.join(' ')}"></span>`; } return h; };
+    const cellsHtml = (clickable) => { let h = ''; for (let i = 0; i < 64; i++) h += `<button class="bsc" data-c="${i}" ${clickable && !myShots.has(i) ? '' : 'disabled'} aria-label="خانة ${i + 1}"></button>`; return h; };
+    const mark = (i, hit) => `<div class="bsm ${hit ? 'hit' : 'miss'}" style="left:${(i % 8) * 12.5}%;top:${Math.floor(i / 8) * 12.5}%">${hit ? BS_FIRE : BS_SPLASH}</div>`;
+    const kOf = (ships) => { const seen = {}; return ships.map((sh) => { const n = sh.length; seen[n] = (seen[n] || 0); return seen[n]++; }); };
+    const enemyGrid = () => {
+      let ov = '';
+      if (oppShips) { const ks = kOf(oppShips); oppShips.forEach((sh, j) => { if (!sh.every((x) => myShots.has(x))) ov += bsShip(sh, ks[j], 'rev'); }); }
+      ((s.sunk && s.sunk[uid]) || []).forEach((sh) => { ov += bsShip(sh, bsKind(sh, oppShips), 'sunk'); });
+      myShots.forEach((hit, i) => { ov += mark(i, hit); });
+      return cellsHtml(myTurn) + `<div class="bsov">${ov}</div>`;
+    };
+    const myGrid = () => {
+      let ov = ''; const ks = kOf(mine || []);
+      (mine || []).forEach((sh, j) => { ov += bsShip(sh, ks[j], sh.every((x) => oppShots.has(x)) ? 'sunk' : ''); });
+      oppShots.forEach((hit, i) => { ov += mark(i, hit); });
+      return cellsHtml(false) + `<div class="bsov">${ov}</div>`;
+    };
     const ctl = playing && phase === 'place' && !placed ? `<div class="actions"><button class="btn" id="bsre">${ico('refresh')}ترتيب عشوائي جديد</button><button class="btn pri" id="bsok">${ico('check')}تأكيد الأسطول</button></div>` : '';
     const pl = (id, name, you) => `<div class="pl ${playing && phase === 'play' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div></div></div>`;
     app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
@@ -731,7 +759,7 @@
       <div class="nimrules"><b>قواعد اللعبة</b><ol><li>لوح 8×8 وأسطول من 4 سفن: أطوالها 4 و3 و3 و2.</li><li>رتّب سفنك سراً (يمكنك تغيير الترتيب العشوائي قبل التأكيد).</li><li>بالدور اقصف خانة في لوح خصمك. يُخبرك الخادم فوراً: إصابة أو خطأ.</li><li>من أغرق كل سفن خصمه أولاً فاز. الخادم وحده يعرف أماكن السفن.</li></ol></div>
       ${lastTxt ? `<div class="nimhint ${last.by === uid ? 'mine' : ''}">${lastTxt}</div>` : ''}
       ${phase === 'place' ? '' : `<div class="bslab">لوح ${esc(oppName)}${myTurn ? ' (المس خانة)' : ''}</div><div class="bsgrid enemy">${enemyGrid()}</div>`}
-      <div class="bslab">أسطولك${phase === 'place' ? '' : ' (' + (4 - mySunk) + ' من 4 سليمة)'}</div><div class="bsgrid">${myGrid()}</div>
+      <div class="bslab">أسطولك${phase === 'place' ? '' : ' (' + (4 - mySunk) + ' من 4 سليمة)'}</div><div class="bsgrid mine">${myGrid()}</div>
       ${ctl}${actions(r)}</div>`;
     const call = async (fn, args) => {
       if (bsBusy) return; bsBusy = 1;
