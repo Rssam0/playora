@@ -254,3 +254,20 @@ body{overflow-x:hidden}
 .bsm.miss{animation:bssp .6s ease-out both}
 @keyframes bssp{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.bsm.hit .fl,.bsship.sunk{animation:none}}
+
+/* Backgammon */
+.bgsvg{width:100%;height:auto;display:block;margin:8px 0;touch-action:manipulation}
+.bgbd{fill:#1b1712;stroke:#b8924a;stroke-width:2}
+.bgbar{fill:#2a2118}
+.bgpt.a{fill:#7a5a2a}.bgpt.b{fill:#3a2e22}
+.bgpt.tg{fill:#2f7d5b}
+.bgc{stroke:#000;stroke-width:1}
+.bgc.me{fill:#f4ecd8}.bgc.op{fill:#1d1d2b;stroke:#d4b266;stroke-width:1.5}
+.bgc.can{stroke:#6fe0a4;stroke-width:3}.bgc.sel{stroke:#ffd166;stroke-width:4}
+.bgn{text-anchor:middle;font-size:12px;font-weight:700}.bgn.me{fill:#1b1712}.bgn.op{fill:#f4ecd8}
+.bgdot{fill:#6fe0a4}
+.bghit{fill:transparent;cursor:pointer}
+.bgdice{display:flex;gap:10px;justify-content:center;min-height:46px;margin:4px 0}
+.bgd{width:42px;height:42px;border-radius:9px;background:#f4ecd8;color:#1b1712;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0008}
+.bgd.used{opacity:.4}
+.bgleg{font-size:12px;color:#9a8f7a;text-align:center;margin-bottom:6px}
