@@ -71,6 +71,7 @@
     { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots' },
     { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth' },
     { id: 'man', name: 'المنقلة', desc: 'ازرع البذور واجمع الأكثر', live: true, icon: 'man' },
+    { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
@@ -204,6 +205,7 @@
     else if (room.status !== 'waiting' && room.game === 'oth') renderOth();
     else if (room.status !== 'waiting' && room.game === 'chk') renderChk();
     else if (room.status !== 'waiting' && room.game === 'man') renderMan();
+    else if (room.status !== 'waiting' && room.game === 'mm') renderMM();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -349,6 +351,45 @@
       if (error) return toast(msg(error), true);
       if (data.version >= room.version) { room = data; renderRoom(); }
     });
+    bindActions(r);
+  }
+
+  /* ---------- Mastermind ---------- */
+  let mmDraft = [-1, -1, -1, -1], mmRoom = null;
+  function renderMM() {
+    const r = room, host = r.host === uid, s = r.state;
+    if (mmRoom !== r.id) { mmRoom = r.id; mmDraft = [-1, -1, -1, -1]; }
+    const oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const setup = s.phase === 'setup', iReady = s.ready && s.ready[uid];
+    const mine = (s.guesses && s.guesses[uid]) || [], theirs = (s.guesses && s.guesses[oppId]) || [];
+    const peg = (c, extra) => `<span class="mpeg c${c} ${extra || ''}"></span>`;
+    const fb = (g) => `<span class="fbk">${Array.from({ length: 4 }, (_, i) => `<i class="${i < g.b ? 'bk' : i < g.b + g.w ? 'wh' : ''}"></i>`).join('')}</span>`;
+    const row = (g) => `<div class="mrow">${g.g.map((c) => peg(c)).join('')}${fb(g)}</div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = setup ? (iReady ? 'بانتظار ' + esc(oppName) + ' ليثبّت رمزه' : 'ثبّت رمزك السري من أربعة ألوان') : (myTurn ? 'دورك، خمّن رمز ' + esc(oppName) : 'بانتظار تخمين ' + esc(oppName));
+    else if (r.result === 'draw') st = 'تعادل، لم يُكسر أي رمز';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'كسرت الرمز، فزت'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'كسر خصمك رمزك'; cls = 'lose'; }
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && (setup ? !(s.ready && s.ready[id]) : r.turn === id) ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${setup ? (s.ready && s.ready[id] ? 'ثبّت رمزه' : 'يختار رمزه') : (r.turn === id ? 'دوره الآن' : '&nbsp;')}</div></div></div>`;
+    const canEdit = r.status === 'playing' && ((setup && !iReady) || (!setup && myTurn));
+    const sec = s.secrets ? `<div class="sub" style="text-align:center">الرموز السرية</div><div class="mrow rev"><span>${esc(host ? r.host_name : r.guest_name)}</span>${(s.secrets[uid] || []).map((c) => peg(c)).join('')}</div><div class="mrow rev"><span>${esc(oppName)}</span>${(s.secrets[oppId] || []).map((c) => peg(c)).join('')}</div>` : '';
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div>
+      ${setup ? '' : `<div class="sub" style="text-align:center">تخميناتك (${mine.length}/${s.max})</div><div class="mlist">${mine.map(row).join('') || '<div class="nimempty">لا تخمينات بعد</div>'}</div>`}
+      ${canEdit ? `<div class="mrow draft">${mmDraft.map((c, i) => `<button class="mpeg slot c${c}" data-i="${i}" aria-label="خانة"></button>`).join('')}</div>
+        <div class="mpal">${[0, 1, 2, 3, 4, 5].map((c) => `<button class="mpeg c${c} pal" data-c="${c}" aria-label="لون"></button>`).join('')}</div>
+        <div class="actions"><button class="btn pri" id="mmgo" ${mmDraft.includes(-1) ? 'disabled' : ''}>${ico('check')}${setup ? 'تثبيت الرمز' : 'تخمين'}</button></div>` : ''}
+      ${!setup && theirs.length ? `<div class="sub" style="text-align:center">تخمينات ${esc(oppName)} لرمزك</div><div class="mlist small">${theirs.map(row).join('')}</div>` : ''}
+      ${sec}${actions(r)}</div>`;
+    app.querySelectorAll('.pal').forEach((b) => b.onclick = () => { const i = mmDraft.indexOf(-1); if (i < 0) return; mmDraft[i] = +b.dataset.c; renderRoom(); });
+    app.querySelectorAll('.slot').forEach((b) => b.onclick = () => { mmDraft[+b.dataset.i] = -1; renderRoom(); });
+    const go = document.getElementById('mmgo'); if (go) go.onclick = async () => {
+      go.disabled = true; const code = mmDraft.slice(); mmDraft = [-1, -1, -1, -1];
+      const { data, error } = await sb.rpc(setup ? 'mm_set' : 'mm_guess', setup ? { p_room: r.id, p_code: code } : { p_room: r.id, p_guess: code });
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    };
     bindActions(r);
   }
 
