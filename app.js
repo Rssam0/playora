@@ -155,7 +155,7 @@
     room = data; renderRoom();
     channel = sb.channel('room-' + room.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + room.id }, (p) => {
-        if (p.new && p.new.version >= room.version) { room = p.new; renderRoom(); }
+        if (p.new && p.new.version >= (room?room.version:-1)) { room = p.new; renderRoom(); }
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room_id=eq.' + room.id }, (p) => addMsg(p.new))
       .subscribe((s) => { online = s === 'SUBSCRIBED'; const c = document.getElementById('conn'); if (c) paintConn(c); });
@@ -165,7 +165,7 @@
   async function refresh() {
     if (!room) return;
     const { data } = await sb.from('rooms').select('*').eq('id', room.id).maybeSingle();
-    if (data && data.version > room.version) { room = data; renderRoom(); }
+    if (data && data.version > (room?room.version:-1)) { room = data; renderRoom(); }
     loadMsgs();
   }
   /* ---------- Chat ---------- */
@@ -270,7 +270,7 @@
       if (!myTurn || b.classList.contains('used')) return;
       const { data, error } = await sb.rpc('xo_move', { p_room: r.id, p_cell: +b.dataset.i });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     const rm = document.getElementById('rm'); if (rm) rm.onclick = async () => {
       const { data, error } = await sb.rpc('rematch', { p_room: r.id }); if (error) return toast(msg(error), true); room = data; renderRoom();
@@ -303,7 +303,7 @@
       if (!myTurn) return;
       const { data, error } = await sb.rpc('c4_move', { p_room: r.id, p_col: +b.dataset.c });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -333,7 +333,7 @@
       app.querySelectorAll('.rpsb').forEach((x) => x.classList.add('lock'));
       const { data, error } = await sb.rpc('rps_choose', { p_room: r.id, p_choice: b.dataset.k });
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -363,7 +363,7 @@
       if (!myTurn || b.classList.contains('used')) return;
       const { data, error } = await sb.rpc('sos_move', { p_room: r.id, p_cell: +b.dataset.i, p_letter: sosLetter });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -402,7 +402,7 @@
       go.disabled = true; const code = mmDraft.slice(); mmDraft = [-1, -1, -1, -1];
       const { data, error } = await sb.rpc(setup ? 'mm_set' : 'mm_guess', setup ? { p_room: r.id, p_code: code } : { p_room: r.id, p_guess: code });
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     };
     bindActions(r);
   }
@@ -420,16 +420,16 @@
         if (now >= s.deadline - 0.4 && !(s.submitted && s.submitted[uid]) && !abjBusy) {
           abjBusy = 1; document.querySelectorAll('.abjin').forEach((el, i) => abjDraft[i] = el.value);
           const { data } = await sb.rpc('abj_submit', { p_room: room.id, p_answers: abjDraft.slice() });
-          abjBusy = 0; if (data && data.version >= room.version) { room = data; renderRoom(); }
+          abjBusy = 0; if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
         } else if (now > s.deadline + 3.5 && !abjBusy) {
           abjBusy = 1; const { data } = await sb.rpc('abj_tick', { p_room: room.id }); abjBusy = 0;
-          if (data && data.version >= room.version) { room = data; renderRoom(); }
+          if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
         }
       } else if (s.phase === 'review') {
         const left = Math.max(0, Math.ceil(s.rdeadline - now)); if (t) t.textContent = left + ' ث';
         if (now > s.rdeadline + 0.6 && !abjBusy) {
           abjBusy = 1; const { data } = await sb.rpc('abj_tick', { p_room: room.id }); abjBusy = 0;
-          if (data && data.version >= room.version) { room = data; renderRoom(); }
+          if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
         }
       }
     }, 1000);
@@ -466,13 +466,13 @@
       go.disabled = true; abjBusy = 1; document.querySelectorAll('.abjin').forEach((el, i) => abjDraft[i] = el.value);
       const { data, error } = await sb.rpc('abj_submit', { p_room: r.id, p_answers: abjDraft.slice() }); abjBusy = 0;
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     };
     app.querySelectorAll('.objbtn').forEach((b) => b.onclick = async () => {
       const i = +b.dataset.i, on = !(s.obj[uid][i]);
       const { data, error } = await sb.rpc('abj_object', { p_room: r.id, p_cat: i, p_on: on });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -490,16 +490,16 @@
         if (now >= s.deadline - 0.4 && !(s.submitted && s.submitted[uid]) && !wchBusy) {
           wchBusy = 1; document.querySelectorAll('.abjin').forEach((el, i) => wchDraft[i] = el.value);
           const { data } = await sb.rpc('wch_submit', { p_room: room.id, p_answers: wchDraft.slice() });
-          wchBusy = 0; if (data && data.version >= room.version) { room = data; renderRoom(); }
+          wchBusy = 0; if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
         } else if (now > s.deadline + 3.5 && !wchBusy) {
           wchBusy = 1; const { data } = await sb.rpc('wch_tick', { p_room: room.id }); wchBusy = 0;
-          if (data && data.version >= room.version) { room = data; renderRoom(); }
+          if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
         }
       } else if (s.phase === 'review') {
         const left = Math.max(0, Math.ceil(s.rdeadline - now)); if (t) t.textContent = left + ' ث';
         if (now > s.rdeadline + 0.6 && !wchBusy) {
           wchBusy = 1; const { data } = await sb.rpc('wch_tick', { p_room: room.id }); wchBusy = 0;
-          if (data && data.version >= room.version) { room = data; renderRoom(); }
+          if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
         }
       }
     }, 1000);
@@ -536,13 +536,13 @@
       go.disabled = true; wchBusy = 1; document.querySelectorAll('.abjin').forEach((el, i) => wchDraft[i] = el.value);
       const { data, error } = await sb.rpc('wch_submit', { p_room: r.id, p_answers: wchDraft.slice() }); wchBusy = 0;
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     };
     app.querySelectorAll('.objbtn').forEach((b) => b.onclick = async () => {
       const i = +b.dataset.i, on = !(s.obj[uid][i]);
       const { data, error } = await sb.rpc('wch_object', { p_room: r.id, p_cat: i, p_on: on });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -570,7 +570,7 @@
       document.getElementById('hlgo').disabled = true;
       const { data, error } = await sb.rpc('hl_guess', { p_room: r.id, p_n: n });
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     }; }
     bindActions(r);
   }
@@ -655,7 +655,7 @@
       if (gwBusy) return; gwBusy = true;
       const { data, error } = await sb.rpc(fn, args); gwBusy = false;
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     };
     const gp = document.getElementById('gwpick'); if (gp) gp.onclick = async () => { if (gwSel === null) return; const c = gwSel; gwMine = c; await call('gw_pick', { p_room: r.id, p_char: c }); gwSel = null; };
     const m1 = document.getElementById('gwm1'), m2 = document.getElementById('gwm2');
@@ -679,7 +679,7 @@
       else if (s.phase === 'reveal') need = now > s.rdeadline + 0.6;
       if (need && !mthBusy) {
         mthBusy = 1; const { data } = await sb.rpc('mth_tick', { p_room: room.id }); mthBusy = 0;
-        if (data && data.version >= room.version) { room = data; renderRoom(); }
+        if (data && data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
       }
     }, 1000);
   }
@@ -711,7 +711,7 @@
       if (s.phase !== 'ask' || s.answered[uid]) return; mthPicked = +b.dataset.i; app.querySelectorAll('.mthopt').forEach((x) => x.disabled = true); b.classList.add('sel');
       const { data, error } = await sb.rpc('mth_answer', { p_room: r.id, p_pick: mthPicked });
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -740,7 +740,7 @@
       app.querySelectorAll('.pit').forEach((x) => x.disabled = true);
       const { data, error } = await sb.rpc('man_move', { p_room: r.id, p_pit: +el.dataset.p });
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -777,7 +777,7 @@
       if (!nimSel) return; const sel = nimSel; nimSel = null; go.disabled = true;
       const { data, error } = await sb.rpc('nim_move', { p_room: r.id, p_heap: sel.h, p_count: sel.n });
       if (error) { toast(msg(error), true); return renderRoom(); }
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     };
     bindActions(r);
   }
@@ -814,7 +814,7 @@
     app.querySelectorAll('.dhit').forEach((b) => b.onclick = async () => {
       const { data, error } = await sb.rpc('dots_move', { p_room: r.id, p_kind: b.dataset.k, p_idx: +b.dataset.i });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -851,7 +851,7 @@
       if (!legal.has(+c.dataset.i)) return;
       const { data, error } = await sb.rpc('oth_move', { p_room: r.id, p_cell: +c.dataset.i });
       if (error) return toast(msg(error), true);
-      if (data.version >= room.version) { room = data; renderRoom(); }
+      if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
     bindActions(r);
   }
@@ -904,7 +904,7 @@
         const from = chkSel; chkSel = null;
         const { data, error } = await sb.rpc('chk_move', { p_room: r.id, p_from: from, p_to: i });
         if (error) { toast(msg(error), true); return renderRoom(); }
-        if (data.version >= room.version) { room = data; renderRoom(); }
+        if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
       } else { chkSel = i; renderRoom(); }
     });
     bindActions(r);
