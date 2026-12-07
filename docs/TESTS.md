@@ -13,6 +13,11 @@ Date: 2026-12-07. API tests are Python scripts that sign up anonymous users and 
 | Hidden data | secrets tables not readable by members or outsiders | Pass |
 | Phone UI (393px, Android UA) | all lobby and game screens, no horizontal overflow, Battleship v2 ships, Backgammon roll/select/move | Pass, against a bot opponent |
 
+## Regression of older games (2026-12-07, after Backgammon changes)
+Re-ran the API tests for Checkers, Mancala, Guess Who, Mastermind, ABJ, Word challenge, Higher/Lower, Proverb (2-player and solo), Dots (t5 dots), Battleship (t16): all passed. Not re-run: the XO/RPS/Connect Four/SOS/Nim parts of t5 (its other modes need an argument) and t9 (only its secrets check ran).
+Two real browsers (config-h and config-b, 393px): Backgammon, about 20 turns, both screens stayed identical.
+Supabase limits anonymous sign-ups (429 over_request_rate_limit, about one per minute after a burst). The test helper now reuses a pool of 3 accounts.
+
 ## Not covered
 - Two real browsers playing at the same time (second test browser could not reach Supabase once). Guess Who, Battleship, Backgammon and proverb solo have only had a bot as the second player.
 - Backgammon bar entry and bearing off through the UI (the API test covered them).
