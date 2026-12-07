@@ -72,6 +72,7 @@
     { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth' },
     { id: 'man', name: 'المنقلة', desc: 'ازرع البذور واجمع الأكثر', live: true, icon: 'man' },
     { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm' },
+    { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
@@ -207,6 +208,7 @@
     else if (room.status !== 'waiting' && room.game === 'man') renderMan();
     else if (room.status !== 'waiting' && room.game === 'mm') renderMM();
     else if (room.status !== 'waiting' && room.game === 'abj') renderAbj();
+    else if (room.status !== 'waiting' && room.game === 'wch') renderWch();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -458,6 +460,76 @@
     app.querySelectorAll('.objbtn').forEach((b) => b.onclick = async () => {
       const i = +b.dataset.i, on = !(s.obj[uid][i]);
       const { data, error } = await sb.rpc('abj_object', { p_room: r.id, p_cat: i, p_on: on });
+      if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
+  /* ---------- Word challenge ---------- */
+  let wchDraft = ['', '', '', '', ''], wchRound = null, wchTimer = null, wchBusy = 0;
+  function wchNow() { return Date.now() / 1000; }
+  function wchLoop() {
+    if (wchTimer) return;
+    wchTimer = setInterval(async () => {
+      if (!room || room.game !== 'wch' || room.status !== 'playing') { const t = document.getElementById('abjt'); if (t) t.textContent = ''; return; }
+      const s = room.state, now = wchNow(), t = document.getElementById('abjt');
+      if (s.phase === 'write') {
+        const left = Math.max(0, Math.ceil(s.deadline - now)); if (t) t.textContent = left + ' ث';
+        if (now >= s.deadline - 0.4 && !(s.submitted && s.submitted[uid]) && !wchBusy) {
+          wchBusy = 1; document.querySelectorAll('.abjin').forEach((el, i) => wchDraft[i] = el.value);
+          const { data } = await sb.rpc('wch_submit', { p_room: room.id, p_answers: wchDraft.slice() });
+          wchBusy = 0; if (data && data.version >= room.version) { room = data; renderRoom(); }
+        } else if (now > s.deadline + 3.5 && !wchBusy) {
+          wchBusy = 1; const { data } = await sb.rpc('wch_tick', { p_room: room.id }); wchBusy = 0;
+          if (data && data.version >= room.version) { room = data; renderRoom(); }
+        }
+      } else if (s.phase === 'review') {
+        const left = Math.max(0, Math.ceil(s.rdeadline - now)); if (t) t.textContent = left + ' ث';
+        if (now > s.rdeadline + 0.6 && !wchBusy) {
+          wchBusy = 1; const { data } = await sb.rpc('wch_tick', { p_room: room.id }); wchBusy = 0;
+          if (data && data.version >= room.version) { room = data; renderRoom(); }
+        }
+      }
+    }, 1000);
+  }
+  function renderWch() {
+    wchLoop();
+    const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    if (wchRound !== r.id + ':' + s.round) { wchRound = r.id + ':' + s.round; wchDraft = ['', '', '', '', '']; }
+    const sc = (id) => (s.scores && s.scores[id]) || 0;
+    const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${s.phase === 'write' && s.submitted && s.submitted[id] ? 'أرسل إجاباته' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = s.phase === 'write' ? (s.submitted[uid] ? 'بانتظار ' + esc(oppName) : 'كوّن كلمات من ثلاثة أحرف أو أكثر من الحروف المعروضة') : 'راجع إجابات الخصم، لديك مهلة للاعتراض';
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'فاز خصمك بالمباراة'; cls = 'lose'; }
+    const pts = (rr) => rr.res.map((x) => (host ? x.h : x.g)).reduce((p, c) => p + c, 0);
+    const logs = (s.rounds_log || []);
+    const last = logs.length ? logs[logs.length - 1] : null;
+    const logHtml = (lg) => `<div class="abjlog"><div class="sub">الجولة ${lg.round}، الحروف ${esc([...lg.letter].join(' '))}</div>${s.cats.map((c, i) => { const x = lg.res[i]; const mp = host ? x.h : x.g, op = host ? x.g : x.h; return `<div class="abjrow"><span class="cat">${c}</span><span class="ans">${esc(lg.answers[uid][i] || '-')}</span><span class="ans">${esc(lg.answers[oppId][i] || '-')}</span><span class="pt ${x.x ? 'ex' : ''}">${x.x ? 'مستبعد' : mp + ' / ' + op}</span></div>`; }).join('')}</div>`;
+    let body = '';
+    if (r.status === 'playing' && s.phase === 'write') {
+      body = `${last ? logHtml(last) : ''}<div class="abjhead"><div class="abjletter rack">${[...s.letter].map((c) => `<b>${c}</b>`).join("")}</div><div class="sub">الجولة ${s.round} من ${s.rounds}</div><div class="abjtimer" id="abjt"></div></div>
+        <div class="abjform">${s.cats.map((c, i) => `<label class="abjfield"><span>كلمة ${c}</span><input class="abjin" data-i="${i}" maxlength="30" autocomplete="off" value="${esc(wchDraft[i])}" ${s.submitted[uid] ? 'disabled' : ''}></label>`).join('')}</div>
+        ${s.submitted[uid] ? '' : `<div class="actions"><button class="btn pri" id="abjgo">${ico('check')}إرسال الإجابات</button></div>`}`;
+    } else if (r.status === 'playing') {
+      const mine = s.answers[uid], theirs = s.answers[oppId], my_obj = s.obj[uid], their_obj = s.obj[oppId];
+      body = `<div class="abjhead"><div class="abjletter rack">${[...s.letter].map((c) => `<b>${c}</b>`).join("")}</div><div class="sub">الجولة ${s.round} من ${s.rounds}، مهلة الاعتراض</div><div class="abjtimer" id="abjt"></div></div>
+        <div class="abjlog">${s.cats.map((c, i) => `<div class="abjrow"><span class="cat">${c}</span><span class="ans ${their_obj[i] ? 'obj' : ''}">${esc(mine[i] || '-')}</span><span class="ans ${my_obj[i] ? 'obj' : ''}">${esc(theirs[i] || '-')}</span><button class="objbtn ${my_obj[i] ? 'on' : ''}" data-i="${i}">${my_obj[i] ? 'ألغِ الاعتراض' : 'اعتراض'}</button></div>`).join('')}</div>
+        <div class="sub" style="text-align:center">الخانة المعترض عليها تستبعد لكلا اللاعبين</div>`;
+    } else { body = logs.map(logHtml).join('') + `<div class="sub" style="text-align:center">المجموع: أنت ${sc(uid)} مقابل ${sc(oppId)}</div>`; }
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div><div class="status ${cls}">${st}</div>${body}${actions(r)}</div>`;
+    app.querySelectorAll('.abjin').forEach((el) => el.oninput = () => { wchDraft[+el.dataset.i] = el.value; });
+    const go = document.getElementById('abjgo'); if (go) go.onclick = async () => {
+      go.disabled = true; wchBusy = 1; document.querySelectorAll('.abjin').forEach((el, i) => wchDraft[i] = el.value);
+      const { data, error } = await sb.rpc('wch_submit', { p_room: r.id, p_answers: wchDraft.slice() }); wchBusy = 0;
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    };
+    app.querySelectorAll('.objbtn').forEach((b) => b.onclick = async () => {
+      const i = +b.dataset.i, on = !(s.obj[uid][i]);
+      const { data, error } = await sb.rpc('wch_object', { p_room: r.id, p_cat: i, p_on: on });
       if (error) return toast(msg(error), true);
       if (data.version >= room.version) { room = data; renderRoom(); }
     });
