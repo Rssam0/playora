@@ -19,6 +19,7 @@
     already_chosen: 'اخترت بالفعل في هذه الجولة',
     bad_choice: 'اختيار غير صحيح',
     bad_column: 'عمود غير صحيح',
+    bad_move: 'حركة غير صحيحة',
     bad_message: 'اكتب رسالة أولاً',
     too_fast: 'أرسلت رسائل كثيرة، انتظر قليلاً'
   };
@@ -64,6 +65,8 @@
     { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط', live: true, icon: 'c4' },
     { id: 'dots', name: 'المربعات والنقاط', desc: 'تفكير وتكتيك' },
     { id: 'ships', name: 'معركة السفن', desc: 'تخمين واستراتيجية' },
+    { id: 'sos', name: 'إس أو إس', desc: 'كوّن الكلمة وسجّل النقاط', live: true, icon: 'sos' },
+    { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
   function viewHome() {
@@ -190,6 +193,8 @@
   function renderRoom() {
     if (room.status !== 'waiting' && room.game === 'rps') renderRPS();
     else if (room.status !== 'waiting' && room.game === 'c4') renderC4();
+    else if (room.status !== 'waiting' && room.game === 'sos') renderSOS();
+    else if (room.status !== 'waiting' && room.game === 'nim') renderNim();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -305,6 +310,66 @@
       if (error) { toast(msg(error), true); return renderRoom(); }
       if (data.version >= room.version) { room = data; renderRoom(); }
     });
+    bindActions(r);
+  }
+
+  /* ---------- SOS ---------- */
+  let sosLetter = 'S';
+  function renderSOS() {
+    const r = room, host = r.host === uid, s = r.state, board = s.board;
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const owner = {};
+    (s.lines || []).forEach((l) => l.c.forEach((i) => { owner[i] = l.by === r.host ? 'h' : 'g'; }));
+    const pl = (id, name, you, tag) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk score sc-${tag}">${(s.scores && s.scores[id]) || 0}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، اختر حرفاً ثم خانة' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت هذه المباراة'; cls = 'lose'; }
+    const last = s.last ? s.last.cell : -1;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host, 'h')}${pl(r.guest, r.guest_name, !host, 'g')}</div>
+      <div class="status ${cls}">${st}</div>
+      <div class="sosbar"><button class="btn ${sosLetter === 'S' ? 'pri' : ''}" data-l="S">S</button><button class="btn ${sosLetter === 'O' ? 'pri' : ''}" data-l="O">O</button></div>
+      <div class="sosboard" dir="ltr">${board.map((v, i) => `<button class="scell ${v ? 'used' : ''} ${owner[i] ? 'ow-' + owner[i] : ''} ${last === i ? 'lastc' : ''} ${(!myTurn || v) ? 'lock' : ''}" data-i="${i}">${v}</button>`).join('')}</div>
+      ${actions(r)}</div>`;
+    app.querySelectorAll('.sosbar .btn').forEach((b) => b.onclick = () => { sosLetter = b.dataset.l; renderRoom(); });
+    app.querySelectorAll('.scell').forEach((b) => b.onclick = async () => {
+      if (!myTurn || b.classList.contains('used')) return;
+      const { data, error } = await sb.rpc('sos_move', { p_room: r.id, p_cell: +b.dataset.i, p_letter: sosLetter });
+      if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
+  /* ---------- Nim ---------- */
+  let nimSel = null;
+  function renderNim() {
+    const r = room, host = r.host === uid, s = r.state, heaps = s.heaps;
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    if (!myTurn || (nimSel && nimSel.h >= 0 && heaps[nimSel.h] < nimSel.from + 1)) nimSel = null;
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، اختر قطعاً من صف واحد' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'أخذت آخر قطعة، فزت'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'أخذ خصمك آخر قطعة'; cls = 'lose'; }
+    const cnt = nimSel ? heaps[nimSel.h] - nimSel.from : 0;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div><div class="sub" style="text-align:center">من يأخذ آخر قطعة يفوز</div>
+      <div class="nimboard">${heaps.map((n, h) => `<div class="nimrow">${Array.from({ length: n }, (_, j) => `<button class="stone ${nimSel && nimSel.h === h && j >= nimSel.from ? 'sel' : ''} ${myTurn ? '' : 'lock'}" data-h="${h}" data-j="${j}" aria-label="قطعة"></button>`).join('') || '<span class="nimempty">فارغ</span>'}</div>`).join('')}</div>
+      ${myTurn ? `<div class="actions"><button class="btn pri" id="nimgo" ${cnt ? '' : 'disabled'}>${ico('check')}خذ ${cnt || ''} ${cnt ? 'قطع' : ''}</button></div>` : ''}
+      ${actions(r)}</div>`;
+    app.querySelectorAll('.stone').forEach((b) => b.onclick = () => {
+      if (!myTurn) return; nimSel = { h: +b.dataset.h, from: +b.dataset.j }; renderRoom();
+    });
+    const go = document.getElementById('nimgo'); if (go) go.onclick = async () => {
+      if (!nimSel) return; const sel = nimSel, count = heaps[sel.h] - sel.from; nimSel = null;
+      const { data, error } = await sb.rpc('nim_move', { p_room: r.id, p_heap: sel.h, p_count: count });
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    };
     bindActions(r);
   }
 
