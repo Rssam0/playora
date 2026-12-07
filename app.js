@@ -73,6 +73,7 @@
     { id: 'man', name: 'المنقلة', desc: 'ازرع البذور واجمع الأكثر', live: true, icon: 'man' },
     { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm' },
     { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch' },
+    { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl' },
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
@@ -209,6 +210,7 @@
     else if (room.status !== 'waiting' && room.game === 'mm') renderMM();
     else if (room.status !== 'waiting' && room.game === 'abj') renderAbj();
     else if (room.status !== 'waiting' && room.game === 'wch') renderWch();
+    else if (room.status !== 'waiting' && room.game === 'hl') renderHL();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -533,6 +535,34 @@
       if (error) return toast(msg(error), true);
       if (data.version >= room.version) { room = data; renderRoom(); }
     });
+    bindActions(r);
+  }
+
+  /* ---------- Higher / Lower ---------- */
+  function renderHL() {
+    const r = room, host = r.host === uid, s = r.state;
+    const oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const gs = s.guesses || [], mine = gs.filter((g) => g.by === uid).length, theirs = gs.filter((g) => g.by === oppId).length;
+    const pl = (id, name, you, n) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk score">${n}/${s.max}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، خمّن الرقم السري' : 'بانتظار تخمين ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل، الرقم كان ' + s.secret;
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : (gs.length && gs[gs.length - 1].d === 'hit' ? 'أصبت الرقم ' + s.secret + '، فزت' : 'كنت الأقرب إلى ' + s.secret + '، فزت'); cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : (gs.length && gs[gs.length - 1].d === 'hit' ? 'أصاب خصمك الرقم ' + s.secret : 'كان خصمك الأقرب إلى ' + s.secret); cls = 'lose'; }
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host, gs.filter((g) => g.by === r.host).length)}${pl(r.guest, r.guest_name, !host, gs.filter((g) => g.by === r.guest).length)}</div>
+      <div class="status ${cls}">${st}</div>
+      <div class="hlrange"><span>${s.lo}</span><i></i><span>${s.hi}</span></div><div class="sub" style="text-align:center">الرقم السري بين هذين الرقمين</div>
+      ${myTurn ? `<form class="hlform" id="hlf"><input id="hln" type="number" inputmode="numeric" min="${s.lo}" max="${s.hi}" placeholder="${s.lo} - ${s.hi}" autocomplete="off"><button class="btn pri" id="hlgo">${ico('check')}خمّن</button></form>` : ''}
+      <div class="hllist">${gs.slice().reverse().map((g) => `<div class="hlrow ${g.d}"><span>${esc(g.by === uid ? 'أنت' : oppName)}</span><b>${g.n}</b><em>${g.d === 'hit' ? 'صحيح' : g.d === 'higher' ? 'أعلى' : 'أدنى'}</em></div>`).join('')}</div>
+      ${actions(r)}</div>`;
+    const f = document.getElementById('hlf'); if (f) { const inp = document.getElementById('hln'); inp.focus(); f.onsubmit = async (e) => {
+      e.preventDefault(); const n = parseInt(inp.value, 10); if (!(n >= 1 && n <= 100)) return toast('اكتب رقماً من 1 إلى 100', true);
+      document.getElementById('hlgo').disabled = true;
+      const { data, error } = await sb.rpc('hl_guess', { p_room: r.id, p_n: n });
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    }; }
     bindActions(r);
   }
 
