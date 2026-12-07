@@ -95,3 +95,4 @@ footer{color:var(--tx2);font-size:12px;text-align:center;margin-top:40px}
 .rv{display:grid;place-items:center;gap:4px;background:var(--bg2);border:1px solid var(--bd);border-radius:14px;padding:12px 20px}
 .rv .ic{width:34px;height:34px}
 .rvres{font-weight:600}.rvres.win{color:var(--ok)}.rvres.lose{color:var(--err)}
+.c4board{width:min(440px,94vw)}
