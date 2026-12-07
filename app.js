@@ -206,6 +206,13 @@
   function paintConn(c) { c.className = 'conn' + (online ? '' : ' bad'); c.innerHTML = ico('wifi') + (online ? 'متصل' : 'يعاد الاتصال...'); }
 
   function renderRoom() {
+    const ci = chatBox && chatBox.querySelector('input'), had = ci && document.activeElement === ci, ss = had ? ci.selectionStart : 0, se = had ? ci.selectionEnd : 0, sy = window.scrollY;
+    renderRoomInner();
+    if (chatBox) { const cm = chatBox.querySelector('.cmsgs'); if (cm) cm.scrollTop = cm.scrollHeight; }
+    if (had) { try { ci.focus({ preventScroll: true }); ci.setSelectionRange(ss, se); } catch (e) {} }
+    if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy);
+  }
+  function renderRoomInner() {
     if (room.status !== 'waiting' && room.game === 'rps') renderRPS();
     else if (room.status !== 'waiting' && room.game === 'c4') renderC4();
     else if (room.status !== 'waiting' && room.game === 'sos') renderSOS();
