@@ -106,7 +106,7 @@
       <p class="sub">أنشئ غرفة وشارك رمزها، أو أدخل رمز غرفة صديقك.</p></section>
       <div class="panel">
         <div class="row">
-          <div class="mkrow">${GAMES.filter(g => g.live).map(g => `<button class="btn pri mk" data-g="${g.id}">${ico(g.icon)}${g.name}</button>`).join('')}</div>
+          <div class="mkrow">${GAMES.filter(g => g.live).map(g => `<button class="btn pri mk" data-g="${g.id}">${ico(g.icon)}${g.name}</button>`).join('')}<button class="btn solo" id="mthsolo">${ico('mathal')}أكمل المثل: العب وحدك</button></div>
           <div style="flex:1"></div>
           <div class="field" style="max-width:220px"><label for="jc">انضم برمز الغرفة</label>
           <input id="jc" class="code-in" maxlength="6" placeholder="------" autocomplete="off"></div>
@@ -128,6 +128,11 @@
       if (error) { app.querySelectorAll('.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
       location.hash = '#/room/' + data.code;
     });
+    const sb1 = document.getElementById('mthsolo'); if (sb1) sb1.onclick = async () => {
+      sb1.disabled = true; const { data, error } = await sb.rpc('mth_solo');
+      if (error) { sb1.disabled = false; return toast(msg(error), true); }
+      location.hash = '#/room/' + data.code;
+    };
     app.querySelectorAll('.qm').forEach((b) => b.onclick = async () => {
       app.querySelectorAll('.qm,.mk').forEach((x) => x.disabled = true);
       toast('جارٍ البحث عن خصم...');
@@ -308,6 +313,7 @@
   function renderRPS() {
     const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
     const mine = !!(s.chosen && s.chosen[uid]), theirs = !!(s.chosen && s.chosen[oppId]);
+    const solo = !!s.solo;
     const sc = (id) => (s.scores && s.scores[id]) || 0;
     const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' ? (s.chosen && s.chosen[id] ? 'اختار' : 'يفكر...') : '&nbsp;'}</div></div></div>`;
     let st, cls = '';
@@ -611,7 +617,7 @@
       else st = myTurn ? 'دورك الآن' : 'دور ' + esc(oppName);
     } else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : (s.guesser === uid ? 'خمّنت الشخصية، فزت' : 'أخطأ خصمك في التخمين، فزت'); cls = 'win'; }
     else { st = r.result === 'resign' ? 'استسلمت' : (s.guesser === uid ? 'تخمينك خاطئ، خسرت' : 'خمّن خصمك شخصيتك، خسرت'); cls = 'lose'; }
-    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && s.phase === 'play' && r.turn === id ? 'turn' : ''}"><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && s.phase === 'play' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
     const asked = new Set((s.log || []).filter((l) => l.by === uid).map((l) => l.q));
     const hint = r.status !== 'playing' ? '' : s.phase === 'pick' ? (picked ? '' : 'المس وجهاً لتختاره ثم اضغط تأكيد. خصمك لن يعرف اختيارك.') : !myTurn ? 'انتظر حتى يسأل خصمك أو يخمّن' : gwMode === 'ask' ? 'اختر سؤالاً. الجواب نعم أو لا. بعده يتحول الدور لخصمك.' : 'المس الوجه الذي تظن أنه شخصية خصمك ثم اضغط تأكيد التخمين.';
     const card = (i) => {
@@ -684,7 +690,8 @@
     const sc = (id) => (s.scores && s.scores[id]) || 0;
     const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${s.phase === 'ask' && s.answered && s.answered[id] ? 'أجاب' : '&nbsp;'}</div></div></div>`;
     let st, cls = '';
-    if (r.status === 'playing') st = s.phase === 'prep' ? 'جاري تجهيز المثل...' : s.phase === 'ask' ? (s.answered[uid] ? 'بانتظار ' + esc(oppName) : 'اختر تكملة المثل الصحيحة') : (s.pts[uid] > 0 ? 'إجابة صحيحة' : 'إجابة غير صحيحة');
+    if (r.status === 'playing') st = s.phase === 'prep' ? 'جاري تجهيز المثل...' : s.phase === 'ask' ? (s.answered[uid] ? (solo ? '...' : 'بانتظار ' + esc(oppName)) : 'اختر تكملة المثل الصحيحة') : (s.pts[uid] > 0 ? 'إجابة صحيحة' : 'إجابة غير صحيحة');
+    else if (r.result === 'solo') { st = 'انتهت الجولات: نتيجتك ' + sc(uid) + ' من 120'; cls = 'win'; }
     else if (r.result === 'draw') st = 'تعادل';
     else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
     else { st = r.result === 'resign' ? 'استسلمت' : 'فاز خصمك بالمباراة'; cls = 'lose'; }
@@ -693,13 +700,13 @@
       const opts = s.options || [];
       const mark = (i) => s.phase === 'reveal' ? (i === s.correct ? 'right' : (s.picks[uid] === i ? 'wrong' : '')) : (mthPicked === i || (s.answered[uid] && mthPicked === i) ? 'sel' : '');
       body = `<div class="mthcard"><div class="sub">المثل رقم ${s.round} من ${s.rounds}</div><div class="mthhead">${esc(s.head)} <span class="mthgap">...</span></div>
-        ${s.phase === 'ask' ? '<div class="abjtimer" id="mtht"></div>' : `<div class="mthfull">${esc(s.full)}</div><div class="sub" style="text-align:center">أنت ${s.pts[uid]} نقطة، ${esc(oppName)} ${s.pts[oppId]} نقطة${s.picks[oppId] === -1 ? ' (لم يجب)' : ''}</div>`}
-        <div class="mthopts">${opts.map((o, i) => `<button class="mthopt ${mark(i)} ${s.picks && s.picks[oppId] === i && s.phase === 'reveal' ? 'opp' : ''}" data-i="${i}" ${s.phase === 'ask' && !s.answered[uid] ? '' : 'disabled'}>${esc(o)}</button>`).join('')}</div>
-        <div class="sub" style="text-align:center">صحيح 10 نقاط، وأسرع إجابة صحيحة تأخذ 5 نقاط إضافية</div></div>`;
+        ${s.phase === 'ask' ? '<div class="abjtimer" id="mtht"></div>' : `<div class="mthfull">${esc(s.full)}</div><div class="sub" style="text-align:center">${solo ? (s.picks[uid] === -1 ? 'لم تجب، 0 نقطة' : 'حصلت على ' + s.pts[uid] + ' نقطة') : `أنت ${s.pts[uid]} نقطة، ${esc(oppName)} ${s.pts[oppId]} نقطة${s.picks[oppId] === -1 ? ' (لم يجب)' : ''}`}</div>`}
+        <div class="mthopts">${opts.map((o, i) => `<button class="mthopt ${mark(i)} ${!solo && s.picks && s.picks[oppId] === i && s.phase === 'reveal' ? 'opp' : ''}" data-i="${i}" ${s.phase === 'ask' && !s.answered[uid] ? '' : 'disabled'}>${esc(o)}</button>`).join('')}</div>
+        <div class="sub" style="text-align:center">${solo ? 'صحيح 10 نقاط، وإجابة صحيحة خلال أول 10 ثوانٍ تأخذ 5 نقاط إضافية' : 'صحيح 10 نقاط، وأسرع إجابة صحيحة تأخذ 5 نقاط إضافية'}</div></div>`;
     } else if (r.status === 'finished') {
-      body = `<div class="abjlog">${(s.log || []).map((l) => `<div class="abjrow" style="grid-template-columns:1fr 54px 54px"><span class="ans" style="text-align:right">${esc(l.full)}</span><span class="pt">${l.pts[uid]}</span><span class="pt">${l.pts[oppId]}</span></div>`).join('')}</div><div class="sub" style="text-align:center">المجموع: أنت ${sc(uid)} مقابل ${sc(oppId)}</div>`;
+      body = `<div class="abjlog">${(s.log || []).map((l) => `<div class="abjrow" style="grid-template-columns:1fr 54px 54px"><span class="ans" style="text-align:right">${esc(l.full)}</span><span class="pt">${l.pts[uid]}</span>${solo ? '' : `<span class="pt">${l.pts[oppId]}</span>`}</div>`).join('')}</div><div class="sub" style="text-align:center">${solo ? 'المجموع: ' + sc(uid) + ' من 120' : `المجموع: أنت ${sc(uid)} مقابل ${sc(oppId)}`}</div>`;
     } else body = '<div class="sub" style="text-align:center;margin:40px 0">لحظات...</div>';
-    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div><div class="status ${cls}">${st}</div>${body}${actions(r)}</div>`;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${solo ? pl(r.host, r.host_name, true) : pl(r.host, r.host_name, host) + pl(r.guest, r.guest_name, !host)}</div><div class="status ${cls}">${st}</div>${body}${actions(r)}</div>`;
     app.querySelectorAll('.mthopt').forEach((b) => b.onclick = async () => {
       if (s.phase !== 'ask' || s.answered[uid]) return; mthPicked = +b.dataset.i; app.querySelectorAll('.mthopt').forEach((x) => x.disabled = true); b.classList.add('sel');
       const { data, error } = await sb.rpc('mth_answer', { p_room: r.id, p_pick: mthPicked });
