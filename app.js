@@ -20,6 +20,8 @@
     bad_choice: 'اختيار غير صحيح',
     bad_column: 'عمود غير صحيح',
     bad_move: 'حركة غير صحيحة',
+    must_capture: 'عليك الأكل، الأكل إجباري',
+    must_continue: 'أكمل الأكل بنفس القطعة',
     bad_message: 'اكتب رسالة أولاً',
     too_fast: 'أرسلت رسائل كثيرة، انتظر قليلاً'
   };
@@ -68,6 +70,7 @@
     { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim' },
     { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots' },
     { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth' },
+    { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
   function viewHome() {
@@ -198,6 +201,7 @@
     else if (room.status !== 'waiting' && room.game === 'nim') renderNim();
     else if (room.status !== 'waiting' && room.game === 'dots') renderDots();
     else if (room.status !== 'waiting' && room.game === 'oth') renderOth();
+    else if (room.status !== 'waiting' && room.game === 'chk') renderChk();
     else renderXO();
     if (room.status !== 'waiting') mountChat();
   }
@@ -446,6 +450,60 @@
       const { data, error } = await sb.rpc('oth_move', { p_room: r.id, p_cell: +c.dataset.i });
       if (error) return toast(msg(error), true);
       if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
+  /* ---------- Checkers ---------- */
+  const own = (v) => (v === 1 || v === 3 ? 1 : v === 2 || v === 4 ? 2 : 0);
+  function chkDests(b, p, kind) {
+    const v = b[p], m = own(v), r = Math.floor(p / 8), c = p % 8, res = [];
+    if (!v) return res;
+    const drs = (v === 3 || v === 4) ? [-1, 1] : (m === 1 ? [-1] : [1]);
+    drs.forEach((dr) => [-1, 1].forEach((dc) => {
+      const r1 = r + dr, c1 = c + dc, r2 = r + 2 * dr, c2 = c + 2 * dc;
+      if (kind === 's') { if (r1 >= 0 && r1 < 8 && c1 >= 0 && c1 < 8 && b[r1 * 8 + c1] === 0) res.push(r1 * 8 + c1); }
+      else if (r2 >= 0 && r2 < 8 && c2 >= 0 && c2 < 8 && own(b[r1 * 8 + c1]) === 3 - m && b[r2 * 8 + c2] === 0) res.push(r2 * 8 + c2);
+    }));
+    return res;
+  }
+  let chkSel = null;
+  function renderChk() {
+    const r = room, host = r.host === uid, s = r.state, b = s.board, m = s.marks[uid];
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const must = s.must === null || s.must === undefined ? null : s.must;
+    let anyJump = false; const jumpers = new Set();
+    if (myTurn) for (let p = 0; p < 64; p++) if (own(b[p]) === m && chkDests(b, p, 'j').length) { anyJump = true; jumpers.add(p); }
+    if (!myTurn || (chkSel !== null && own(b[chkSel]) !== m)) chkSel = null;
+    if (must !== null && myTurn) chkSel = must;
+    const targets = new Set();
+    if (myTurn && chkSel !== null) (anyJump ? chkDests(b, chkSel, 'j') : chkDests(b, chkSel, 's')).forEach((t) => targets.add(t));
+    const last = s.last || {};
+    const cnt = (mk) => b.filter((v) => own(v) === mk).length;
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk"><span class="od ck${s.marks[id]}"></span></div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${cnt(s.marks[id])} قطعة</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? (must !== null ? 'أكمل الأكل بنفس القطعة' : (anyJump ? 'دورك، الأكل إجباري' : 'دورك، اختر قطعة')) : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت هذه المباراة'; cls = 'lose'; }
+    const order = m === 1 ? [...Array(64).keys()] : [...Array(64).keys()].reverse();
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div>
+      <div class="status ${cls}">${st}</div>
+      <div class="chkboard" dir="ltr">${order.map((i) => {
+        const dark = (Math.floor(i / 8) + i % 8) % 2 === 1, v = b[i];
+        const sel = chkSel === i, tg = targets.has(i);
+        const can = myTurn && own(v) === m && (must === null || must === i) && (!anyJump || jumpers.has(i));
+        return `<button class="kcell ${dark ? 'dk' : 'lt'} ${tg ? 'tg' : ''} ${sel ? 'sel' : ''} ${last.to === i || last.from === i ? 'lastc' : ''} ${can || tg ? 'act' : ''}" data-i="${i}">${v ? `<span class="od ck${own(v)} ${v > 2 ? 'king' : ''}"></span>` : (tg ? '<span class="hint"></span>' : '')}</button>`;
+      }).join('')}</div>${actions(r)}</div>`;
+    app.querySelectorAll('.kcell.act').forEach((c) => c.onclick = async () => {
+      const i = +c.dataset.i;
+      if (targets.has(i)) {
+        const from = chkSel; chkSel = null;
+        const { data, error } = await sb.rpc('chk_move', { p_room: r.id, p_from: from, p_to: i });
+        if (error) { toast(msg(error), true); return renderRoom(); }
+        if (data.version >= room.version) { room = data; renderRoom(); }
+      } else { chkSel = i; renderRoom(); }
     });
     bindActions(r);
   }
