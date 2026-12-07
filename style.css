@@ -222,3 +222,12 @@ input{min-height:46px;font-size:16px}
 .chat{margin-top:16px}.cform input{font-size:16px}
 body{overflow-x:hidden}
 }
+@media(max-width:520px){
+.board-wrap{width:100%;min-width:0;max-width:100%}
+.players,.abjform,.abjlog{width:100%;max-width:100%;min-width:0}
+.abjfield{min-width:0;padding:8px 10px;gap:8px}
+.abjfield input{min-width:0;flex:1;width:100%}
+.abjrow{grid-template-columns:40px 1fr 1fr 52px;gap:4px;padding:8px;font-size:13px;min-width:0}
+.abjrow>*{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:520px){.abjform{grid-template-columns:minmax(0,1fr)}.abjfield{overflow:hidden}.abjfield span{width:48px}.abjin{width:100%}}
