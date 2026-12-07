@@ -14,7 +14,11 @@
     cell_taken: 'هذه الخانة مشغولة',
     not_playing: 'المباراة ليست جارية',
     too_many_rooms: 'لديك غرف مفتوحة كثيرة، أغلق بعضها أولاً',
-    unknown_game: 'لعبة غير متاحة'
+    unknown_game: 'لعبة غير متاحة',
+    column_full: 'هذا العمود ممتلئ',
+    already_chosen: 'اخترت بالفعل في هذه الجولة',
+    bad_choice: 'اختيار غير صحيح',
+    bad_column: 'عمود غير صحيح'
   };
   const msg = (e) => { const m = (e && e.message) || ''; return ERR[m] || 'حدث خطأ، حاول مرة أخرى'; };
   let uid = null, profile = null, room = null, channel = null, poll = null, online = true;
@@ -55,10 +59,10 @@
   const GAMES = [
     { id: 'xo', name: 'إكس أو', desc: 'مواجهة سريعة بين لاعبين', live: true, icon: 'x' },
     { id: 'abj', name: 'حيوان نبات جماد', desc: 'تحدي الحروف والسرعة' },
-    { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط' },
+    { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط', live: true, icon: 'c4' },
     { id: 'dots', name: 'المربعات والنقاط', desc: 'تفكير وتكتيك' },
     { id: 'ships', name: 'معركة السفن', desc: 'تخمين واستراتيجية' },
-    { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة' }
+    { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
   function viewHome() {
     teardown();
@@ -87,7 +91,7 @@
       <p class="sub">أنشئ غرفة وشارك رمزها، أو أدخل رمز غرفة صديقك.</p></section>
       <div class="panel">
         <div class="row">
-          <button class="btn pri" id="mk">${ico('plus')}إنشاء غرفة إكس أو</button>
+          <div class="mkrow">${GAMES.filter(g => g.live).map(g => `<button class="btn pri mk" data-g="${g.id}">${ico(g.icon)}${g.name}</button>`).join('')}</div>
           <div style="flex:1"></div>
           <div class="field" style="max-width:220px"><label for="jc">انضم برمز الغرفة</label>
           <input id="jc" class="code-in" maxlength="6" placeholder="------" autocomplete="off"></div>
@@ -97,17 +101,17 @@
       <h2>الألعاب</h2>
       <div class="games">${GAMES.map(g => `
         <div class="gcard ${g.live ? 'live' : 'off'}">
-          <div class="gicon">${g.live ? ico('x') : ico('grid')}</div>
+          <div class="gicon">${g.live ? ico(g.icon) : ico('grid')}</div>
           <div class="gname">${g.name}</div><div class="gmeta">${g.desc}</div>
           <span class="badge ${g.live ? 'ok' : ''}">${g.live ? 'متاحة الآن' : 'قيد التطوير'}</span>
         </div>`).join('')}</div>
       <footer>بلايورا</footer>`;
-    document.getElementById('mk').onclick = async (e) => {
-      e.target.disabled = true;
-      const { data, error } = await sb.rpc('create_room', { p_game: 'xo' });
-      if (error) { e.target.disabled = false; return toast(msg(error), true); }
+    app.querySelectorAll('.mk').forEach((b) => b.onclick = async () => {
+      app.querySelectorAll('.mk').forEach((x) => x.disabled = true);
+      const { data, error } = await sb.rpc('create_room', { p_game: b.dataset.g });
+      if (error) { app.querySelectorAll('.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
       location.hash = '#/room/' + data.code;
-    };
+    });
     const go = () => { const c = document.getElementById('jc').value.trim().toUpperCase(); if (c.length === 6) location.hash = '#/room/' + c; else toast('الرمز مكوّن من 6 خانات', true); };
     document.getElementById('jn').onclick = go;
     document.getElementById('jc').onkeydown = (e) => { if (e.key === 'Enter') go(); };
@@ -136,6 +140,19 @@
   function paintConn(c) { c.className = 'conn' + (online ? '' : ' bad'); c.innerHTML = ico('wifi') + (online ? 'متصل' : 'يعاد الاتصال...'); }
 
   function renderRoom() {
+    if (room.status !== 'waiting') { if (room.game === 'rps') return renderRPS(); if (room.game === 'c4') return renderC4(); }
+    return renderXO();
+  }
+  function actions(r) {
+    return `<div class="actions">${r.status === 'finished' ? `<button class="btn pri" id="rm">${ico('refresh')}مباراة جديدة</button>` : `<button class="btn danger" id="rs">${ico('flag')}استسلام</button>`}<button class="btn ghost" id="lv">${ico('back')}مغادرة</button></div><div class="conn" id="conn"></div>`;
+  }
+  function bindActions(r) {
+    paintConn(document.getElementById('conn'));
+    const rm = document.getElementById('rm'); if (rm) rm.onclick = async () => { const { data, error } = await sb.rpc('rematch', { p_room: r.id }); if (error) return toast(msg(error), true); room = data; renderRoom(); };
+    const rs = document.getElementById('rs'); if (rs) rs.onclick = async () => { if (!confirm('هل تريد الاستسلام؟')) return; const { data, error } = await sb.rpc('resign', { p_room: r.id }); if (error) return toast(msg(error), true); room = data; renderRoom(); };
+    document.getElementById('lv').onclick = () => { location.hash = '#/'; };
+  }
+  function renderXO() {
     const r = room, host = r.host === uid;
     if (r.status === 'waiting') {
       app.innerHTML = `<div class="panel lobby">
@@ -185,6 +202,62 @@
     document.getElementById('lv').onclick = () => { location.hash = '#/'; };
   }
 
+  /* ---------- Connect Four ---------- */
+  function renderC4() {
+    const r = room, host = r.host === uid, st0 = r.state, marks = st0.marks, board = st0.board, line = st0.line || [];
+    const oppName = host ? r.guest_name : r.host_name;
+    const myTurn = r.status === 'playing' && r.turn === uid;
+    const pl = (id, name, you) => `<div class="pl ${r.status === 'playing' && r.turn === id ? 'turn' : ''}"><div class="mk"><span class="disc d${marks[id]}"></span></div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' && r.turn === id ? 'دوره الآن' : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = myTurn ? 'دورك، اختر عموداً' : 'بانتظار حركة ' + esc(oppName);
+    else if (r.result === 'draw') st = 'تعادل';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت هذه الجولة'; cls = 'lose'; }
+    let cells = '';
+    for (let rw = 0; rw < 6; rw++) for (let c = 0; c < 7; c++) {
+      const i = rw * 7 + c, v = board[i];
+      cells += `<button class="c4cell ${myTurn ? '' : 'lock'}" data-c="${c}" aria-label="عمود ${c + 1}"><span class="disc ${v ? 'd' + v : 'empty'} ${line.includes(i) ? 'win' : ''} ${st0.last === i ? 'drop' : ''}"></span></button>`;
+    }
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div><div class="status ${cls}">${st}</div><div class="c4board" dir="ltr">${cells}</div>${actions(r)}</div>`;
+    app.querySelectorAll('.c4cell').forEach((b) => b.onclick = async () => {
+      if (!myTurn) return;
+      const { data, error } = await sb.rpc('c4_move', { p_room: r.id, p_col: +b.dataset.c });
+      if (error) return toast(msg(error), true);
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
+  /* ---------- Rock Paper Scissors ---------- */
+  const RPS = { rock: 'حجر', paper: 'ورقة', scissors: 'مقص' };
+  function renderRPS() {
+    const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const mine = !!(s.chosen && s.chosen[uid]), theirs = !!(s.chosen && s.chosen[oppId]);
+    const sc = (id) => (s.scores && s.scores[id]) || 0;
+    const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${r.status === 'playing' ? (s.chosen && s.chosen[id] ? 'اختار' : 'يفكر...') : '&nbsp;'}</div></div></div>`;
+    let st, cls = '';
+    if (r.status === 'playing') st = mine ? 'بانتظار اختيار ' + esc(oppName) : 'الجولة ' + s.round + '، اختر الآن';
+    else if (r.winner === uid) { st = r.result === 'resign' ? 'فزت، استسلم خصمك' : 'فزت بالمباراة'; cls = 'win'; }
+    else { st = r.result === 'resign' ? 'استسلمت' : 'خسرت المباراة'; cls = 'lose'; }
+    let last = '';
+    if (s.last) {
+      const l = s.last, me = l.choices[uid], op = l.choices[oppId];
+      const res = !l.winner ? 'تعادل' : (l.winner === uid ? 'فزت بالجولة' : 'خسرت الجولة');
+      last = `<div class="reveal"><div class="rv">${ico(me)}<span>${RPS[me]}</span></div><div class="rvres ${!l.winner ? '' : (l.winner === uid ? 'win' : 'lose')}">الجولة ${l.round}: ${res}</div><div class="rv">${ico(op)}<span>${RPS[op]}</span></div></div>`;
+    }
+    const canPick = r.status === 'playing' && !mine;
+    app.innerHTML = `<div class="board-wrap"><div class="players">${pl(r.host, r.host_name, host)}${pl(r.guest, r.guest_name, !host)}</div><div class="sub" style="text-align:center">الأول إلى ${s.target} نقاط</div><div class="status ${cls}">${st}</div>${last}
+      <div class="rps">${Object.keys(RPS).map((k) => `<button class="rpsb ${canPick ? '' : 'lock'}" data-k="${k}">${ico(k, 'big')}<span>${RPS[k]}</span></button>`).join('')}</div>${actions(r)}</div>`;
+    app.querySelectorAll('.rpsb').forEach((b) => b.onclick = async () => {
+      if (!canPick) return;
+      app.querySelectorAll('.rpsb').forEach((x) => x.classList.add('lock'));
+      const { data, error } = await sb.rpc('rps_choose', { p_room: r.id, p_choice: b.dataset.k });
+      if (error) { toast(msg(error), true); return renderRoom(); }
+      if (data.version >= room.version) { room = data; renderRoom(); }
+    });
+    bindActions(r);
+  }
+
   /* ---------- Router ---------- */
   function route() {
     const m = location.hash.match(/^#\/room\/([A-Za-z0-9]{6})$/);
@@ -193,6 +266,7 @@
     if (next && profile) { sessionStorage.removeItem('pl_next'); location.hash = '#/room/' + next; return; }
     viewHome();
   }
+  app.innerHTML = '<div class="loading"><span class="spin"></span><p>جارٍ التحميل...</p></div>';
   window.addEventListener('hashchange', route);
   ensureAuth().then(route).catch((e) => { app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">تعذر الاتصال بالخادم. أعد المحاولة بعد قليل.</p>'; console.error(e); });
 })();
