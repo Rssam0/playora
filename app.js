@@ -702,14 +702,18 @@
   const BS_SPLASH = '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="15" ry="5" fill="none" stroke="#dff1ff" stroke-width="1.6" opacity=".85"/><ellipse cx="20" cy="27" rx="8" ry="3" fill="none" stroke="#dff1ff" stroke-width="1.6"/><path d="M20 24C18 18 14 15 12 11M20 24C20 17 20 13 20 7M20 24C22 18 26 15 28 11" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="12" cy="10" r="2.3" fill="#fff"/><circle cx="20" cy="6" r="2.3" fill="#fff"/><circle cx="28" cy="10" r="2.3" fill="#fff"/></svg>';
   function bsKind(sh, all) { if (!all) return 0; const n = sh.length; let k = 0; for (const o of all) { if (o[0] === sh[0]) return k; if (o.length === n) k++; } return 0; }
   function bsHull(n, k) {
-    const W = 40 * n; let ports = '';
-    for (let x = 14; x < W - 34; x += 12) ports += `<circle cx="${x}" cy="25.5" r="1.7" fill="#1b2744"/>`;
-    let sup = '';
-    if (n === 4) sup = `<circle cx="34" cy="20" r="7.5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/><rect x="66" y="5" width="28" height="15" rx="2" fill="#eef2fa"/><rect x="70" y="8" width="20" height="4" fill="#4b6fb0"/><rect x="100" y="2" width="11" height="16" rx="2" fill="#c4505c"/><rect x="100" y="2" width="11" height="4" fill="#2a2f45"/>`;
-    else if (n === 3 && !k) sup = `<rect x="40" y="6" width="26" height="14" rx="2" fill="#eef2fa"/><rect x="44" y="9" width="18" height="4" fill="#4b6fb0"/><rect x="74" y="3" width="10" height="15" rx="2" fill="#3f9d98"/><rect x="74" y="3" width="10" height="4" fill="#2a2f45"/>`;
-    else if (n === 3) sup = `<circle cx="28" cy="20" r="7" fill="#6d7a98" stroke="#dfe6f5" stroke-width="1"/><rect x="28" y="18.5" width="14" height="3" fill="#4a5572"/><circle cx="90" cy="20" r="7" fill="#6d7a98" stroke="#dfe6f5" stroke-width="1"/><rect x="90" y="18.5" width="14" height="3" fill="#4a5572"/><rect x="48" y="7" width="22" height="13" rx="2" fill="#eef2fa"/><rect x="58" y="0" width="2" height="8" fill="#dfe6f5"/>`;
-    else sup = `<rect x="24" y="8" width="22" height="12" rx="2" fill="#eef2fa"/><rect x="28" y="11" width="14" height="4" fill="#4b6fb0"/><rect x="34" y="0" width="2" height="9" fill="#dfe6f5"/><path d="M36 1L48 5L36 5Z" fill="#e66d78"/>`;
-    return `<path d="M3 11H${W - 26}Q${W - 6} 13 ${W - 2} 20Q${W - 6} 27 ${W - 26} 29H3Q1 20 3 11Z" fill="#7d8bab" stroke="#e6ecf8" stroke-width="1.6"/><path d="M8 15H${W - 30}L${W - 12} 20L${W - 30} 25H8Z" fill="#a9b6d1"/><path d="M3 24H${W - 24}Q${W - 8} 24.5 ${W - 3} 21Q${W - 6} 27 ${W - 26} 29H3Q1.5 26.5 3 24Z" fill="#2f3b5c"/>${ports}${sup}`;
+    const W = 40 * n, m = n === 2 ? 9 : 7, y2 = 40 - m, bow = n === 2 ? 22 : 30;
+    const turret = (x, d, r) => `<g transform="translate(${x},20) scale(${d},1)"><rect x="0" y="${-r * .5 - 1}" width="${r * 2}" height="2.2" fill="#232d47"/><rect x="0" y="${r * .5 - 1.2}" width="${r * 2}" height="2.2" fill="#232d47"/><circle r="${r}" fill="#667491" stroke="#232d47" stroke-width="1.4"/><circle r="${r * .5}" fill="#9aa6bf"/></g>`;
+    const funnel = (x, r) => `<ellipse cx="${x}" cy="20" rx="${r}" ry="${r * .85}" fill="#3a4766" stroke="#dbe2f0" stroke-width="1.2"/><ellipse cx="${x}" cy="20" rx="${r * .55}" ry="${r * .45}" fill="#12192b"/>`;
+    const bridge = (x, w) => `<rect x="${x}" y="12.5" width="${w}" height="15" rx="3.5" fill="#e6ebf4" stroke="#3c4a69" stroke-width="1.4"/><rect x="${x + w * .55}" y="14.5" width="${w * .35}" height="11" rx="1.5" fill="#2a3d6e"/><rect x="${x + w * .2}" y="19" width="${w * .25}" height="2" fill="#3c4a69"/>`;
+    let sup;
+    if (n === 4) sup = turret(112, 1, 8) + turret(90, 1, 8) + bridge(54, 24) + funnel(43, 6.5) + turret(28, -1, 8);
+    else if (n === 3 && !k) sup = turret(80, 1, 7.5) + bridge(46, 20) + funnel(36, 5.5) + turret(22, -1, 7);
+    else if (n === 3) sup = turret(82, 1, 6.5) + bridge(54, 18) + funnel(44, 4.5) + funnel(33, 4.5) + `<circle cx="16" cy="20" r="9" fill="#46557a" stroke="#dbe2f0" stroke-width="1.4"/><path d="M12 15V25M20 15V25M12 20H20" stroke="#dbe2f0" stroke-width="2"/>`;
+    else sup = turret(54, 1, 5.5) + bridge(24, 20) + `<circle cx="12" cy="20" r="4" fill="#46557a" stroke="#dbe2f0" stroke-width="1.2"/>`;
+    const hull = `M7 ${m}H${W - bow - 2}Q${W - 8} ${m + 1} ${W - 1} 20Q${W - 8} ${y2 - 1} ${W - bow - 2} ${y2}H7Q2 ${y2} 2 ${y2 - 4}V${m + 4}Q2 ${m} 7 ${m}Z`;
+    const deck = `M9 ${m + 3}H${W - bow - 2}Q${W - 14} ${m + 4} ${W - 8} 20Q${W - 14} ${y2 - 4} ${W - bow - 2} ${y2 - 3}H9Q5 ${y2 - 3} 5 ${y2 - 6}V${m + 6}Q5 ${m + 3} 9 ${m + 3}Z`;
+    return `<path d="${hull}" fill="#56658a" stroke="#1d2842" stroke-width="1.8"/><path d="${deck}" fill="#aab6cc" stroke="#6b7a99" stroke-width="1"/><path d="M8 20H${W - 10}" stroke="#8793ad" stroke-width="1" stroke-dasharray="3 4"/>${sup}`;
   }
   function bsShip(cells, k, cls) {
     const n = cells.length, h = cells[1] === cells[0] + 1, r = Math.floor(cells[0] / 8), c = cells[0] % 8, W = 40 * n;
