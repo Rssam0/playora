@@ -40,7 +40,7 @@ What the design is defending against, and where each part lives in the code:
 
 ## known limitations
 
-- the secret tables have no policies. `game_secrets`, `bs_secrets`, `abj_answers`, `wch_answers` and the others have row level security on and zero policies, because every read and write goes through a security definer function. That is on purpose, but it also means those functions are the only guard. A loosely written one would not be caught by a policy underneath.
+- the functions are the guard. The secret tables (`game_secrets`, `bs_secrets`, `abj_answers`, `wch_answers` and the others) have row level security on and zero policies, because every read and write goes through a security definer function. Security definer runs as the table owner, so those functions bypass row level security from the inside, and each one has to check the caller itself. The move functions do: they check the caller, the room, the turn and the legality of the move before anything is written. That is the part I keep reviewing, because one loose function would undo what the policies do.
 - the app does not slow an attacker down by itself. Apart from the counters above, the only throttling is Supabase's own per-IP rate limits, which are fixed windows and not something the app controls.
 - no captcha, and no email step. Players are anonymous sessions, so another account costs nothing to make.
 - a session lives in the browser. Clearing site data loses the seat and there is no account to recover it with, so an unfinished game is gone.
