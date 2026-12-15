@@ -16,6 +16,20 @@ The whole interface is Arabic and right-to-left.
 - Supabase (Postgres) stores the rooms and the moves, and realtime channels keep both players in sync
 - `supabase/` has `schema.sql` plus the migration files I added as I built it
 
+## built with AI, and what I practised on it
+
+I built this with significant help from AI. The design and a lot of the code came out of that, and I'm not going to pretend I typed every line myself.
+
+I'm studying cybersecurity, so I also used this project as practice:
+
+- every move goes through a database function instead of being written straight from the browser. The function checks who is calling, that they're actually in that room, that it's their turn, and that the move is legal
+- the tables have row level security on, so a room's rows are only readable by the two players in it
+- display names are limited to 1-20 characters in the database, and the client checks the same thing before sending
+- player names, room codes and chat messages are escaped before they go into the page
+- there are no accounts and no passwords here - each player is an anonymous session, so there's nothing password-shaped to protect
+
+I also tested my own games for ways to cheat and closed what I found.
+
 ## running it yourself
 
 It needs a Supabase project of its own. `config.js` points at mine, so the easiest way to try it is the live link above. To run your own copy you'd create a Supabase project, run the SQL in `supabase/`, and put your own project URL and anon key in `config.js`.
