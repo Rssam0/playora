@@ -16,19 +16,18 @@ The whole interface is Arabic and right-to-left.
 - Supabase (Postgres) stores the rooms and the moves, and realtime channels keep both players in sync
 - `supabase/` has `schema.sql` plus the migration files I added as I built it
 
-## built with AI, and what I practised on it
+## how it was built
 
-I built this with significant help from AI. The design and a lot of the code came out of that, and I'm not going to pretend I typed every line myself.
+Built with substantial AI assistance - the design and much of the code came out of that collaboration.
 
-I'm studying cybersecurity, so I also used this project as practice:
+I'm studying cybersecurity, so I used this project as my practical training ground. What I applied, and where it lives in the code:
 
-- every move goes through a database function instead of being written straight from the browser. The function checks who is calling, that they're actually in that room, that it's their turn, and that the move is legal
-- the tables have row level security on, so a room's rows are only readable by the two players in it
-- display names are limited to 1-20 characters in the database, and the client checks the same thing before sending
-- player names, room codes and chat messages are escaped before they go into the page
-- there are no accounts and no passwords here - each player is an anonymous session, so there's nothing password-shaped to protect
+- least privilege: row level security on the tables means a player can only read their own profile and the rooms they're actually in, and nothing else
+- defence in depth: the database function checks the caller, the room, whose turn it is and whether the move is legal, and the client refuses to send a move that isn't yours or that targets a cell already taken
+- input validation and output encoding: display names are bounded to 1-20 characters in the database and again in the client, and names, room codes and chat messages are escaped before they reach the page
+- no accounts, no passwords: each player is an anonymous session, so there's no password to store or leak
 
-I also tested my own games for ways to cheat and closed what I found.
+I also tested the games for ways to cheat and closed what I found.
 
 ## running it yourself
 
