@@ -53,3 +53,9 @@ database directly, with no app in the way. That makes the rules in the database
 the only thing between one user and another user's rows. RLS off means the table
 is open to whoever holds that key. RLS on with no policy means nothing gets
 through except the service role.
+
+## What this pattern defends against
+
+- someone else's rows by id. The policy filters by membership instead of trusting the id the client sent, so swapping an id in a request returns nothing rather than another user's row.
+- a blocked user reading your profile. A block check inside the read policy makes that user's query come back empty, even though the row still exists in the table.
+- an expired row brought back to life. If expiry is a column, the policy can compare it to now(), so a client that ignores the field still gets nothing.
