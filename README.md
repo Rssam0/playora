@@ -29,6 +29,24 @@ I'm studying cybersecurity, so I used this project as my practical training grou
 
 I also tested the games for ways to cheat and closed what I found.
 
+## threat model
+
+What the design is defending against, and where each part lives in the code:
+
+- forged moves. A client cannot claim a move happened. It can only call a function such as `xo_move`, and that function checks the caller is signed in, is one of the two players in that room, that the game is still playing, that it is their turn, and that the target cell is empty, before it writes anything.
+- peeking at other rooms. Row level security is on for `rooms` and `messages`. `rooms_members_read` returns a room row only to its host or guest, and `messages_read` checks the same thing through the room row, so another player's room and chat do not come back at all.
+- guessing into a room. A room code is 6 characters from a 32 character alphabet with the lookalike letters removed, and `join_room` only seats you if the code exists, the room is still waiting, has no second player yet, and was active in the last hour.
+- flooding. `send_message` refuses a sixth message inside 10 seconds from the same player, and `create_room` refuses more than 6 unfinished rooms per player in 10 minutes (that cap came in `m7.sql`).
+
+## known limitations
+
+- the secret tables have no policies. `game_secrets`, `bs_secrets`, `abj_answers`, `wch_answers` and the others have row level security on and zero policies, because every read and write goes through a security definer function. That is on purpose, but it also means those functions are the only guard. A loosely written one would not be caught by a policy underneath.
+- the app does not slow an attacker down by itself. Apart from the counters above, the only throttling is Supabase's own per-IP rate limits, which are fixed windows and not something the app controls.
+- no captcha, and no email step. Players are anonymous sessions, so another account costs nothing to make.
+- a session lives in the browser. Clearing site data loses the seat and there is no account to recover it with, so an unfinished game is gone.
+- room codes have no attempt counter. `join_room` can be called over and over, so a code can be found by trying enough of them.
+- moves are not rate limited. Chat and room creation are capped, a move is not.
+
 ## running it yourself
 
 It needs a Supabase project of its own. `config.js` points at mine, so the easiest way to try it is the live link above. To run your own copy you'd create a Supabase project, run the SQL in `supabase/`, and put your own project URL and anon key in `config.js`.
