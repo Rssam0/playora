@@ -18,7 +18,7 @@ The whole interface is Arabic and right-to-left.
 
 ## how it was built
 
-Built with substantial AI assistance - the design and much of the code came out of that collaboration.
+Built with substantial AI assistance - the design and much of the code came out of that collaboration. The method was threat-driven prompting with a human-in-the-loop security review: I described the threat I wanted to defend against before asking for code, then reviewed and tested every security decision myself instead of accepting the output.
 
 I'm studying cybersecurity, so I used this project as my practical training ground. What I applied, and where it lives in the code:
 
