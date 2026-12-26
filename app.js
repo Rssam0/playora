@@ -47,9 +47,40 @@
   const initial = (n) => { const t = String(n || '؟').trim(); return t ? t.charAt(0) : '؟'; };
   const ava = (who, cls) => {
     const p = who || {};
+    if (p.photo) return `<img class="av av-photo ${cls || ''}" src="${esc(p.photo)}" alt="${esc(initial(p.display_name))}" loading="lazy">`;
     const id = AV.indexOf(p.avatar) >= 0 ? p.avatar : 'a1';
     return `<span class="av av-${id} ${cls || ''}">${esc(initial(p.display_name))}</span>`;
   };
+  const photoErr = (t) => toast(t, true);
+  async function uploadPhoto(file, done) {
+    if (!file) return;
+    const okTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (okTypes.indexOf(file.type) === -1) return photoErr('اختر صورة JPEG أو PNG أو WebP');
+    if (file.size > 2097152) return photoErr('الصورة أكبر من 2 ميغابايت، اختر صورة أصغر');
+    let bmp;
+    try { bmp = await createImageBitmap(file); } catch (e) { return photoErr('تعذر قراءة الصورة، جرّب صورة أخرى'); }
+    const side = Math.min(bmp.width, bmp.height);
+    const size = 320;
+    const cv = document.createElement('canvas');
+    cv.width = size; cv.height = size;
+    const cx = cv.getContext('2d');
+    cx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.85));
+    if (!blob) return photoErr('تعذر تجهيز الصورة، حاول مرة أخرى');
+    const path = uid + '/avatar.jpg';
+    const up = await sb.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '60' });
+    if (up.error) return photoErr('تعذر رفع الصورة، حاول مرة أخرى');
+    const pub = sb.storage.from('avatars').getPublicUrl(path);
+    const url = pub.data.publicUrl + '?t=' + Date.now();
+    const r = await sb.rpc('set_photo', { p_photo: url });
+    if (r.error) return photoErr('تعذر حفظ الصورة، حاول مرة أخرى');
+    profile.photo = url;
+    localStorage.setItem('pl_photo', url);
+    roomProfiles[uid] = profile;
+    paintMe();
+    if (room) renderRoom();
+    if (done) done(url);
+  }
 
   async function ensureAuth() {
     let { data } = await sb.auth.getSession();
@@ -77,6 +108,7 @@
       localStorage.setItem('pl_name', profile.display_name || '');
       localStorage.setItem('pl_avatar', profile.avatar || 'a1');
       localStorage.setItem('pl_bio', profile.bio || '');
+      if (profile.photo) localStorage.setItem('pl_photo', profile.photo);
     }
     paintMe();
   }
@@ -99,6 +131,12 @@
     ov.className = 'psheet';
     ov.innerHTML = `<div class="pc" role="dialog" aria-label="ملفي">
       <div class="ph"><h3>ملفي</h3><button class="px" id="pclose" aria-label="إغلاق">×</button></div>
+      <div class="pphoto">
+        <span class="pbig">${ava(profile, 'xl')}</span>
+        <button class="btn pri pchange" id="pchange">${ico('user')}تغيير الصورة</button>
+        <input type="file" id="pfile" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+        <div class="phint">صورة مربعة، حتى 2 ميغابايت</div>
+      </div>
       <div class="pavrow">${AV.map((a) => `<button class="avpick ${a === cur.avatar ? 'on' : ''}" data-a="${a}" aria-label="شكل ${a}">${ava({ avatar: a, display_name: cur.display_name })}</button>`).join('')}</div>
       <label class="plab" for="pn">الاسم</label>
       <input id="pn" maxlength="20" value="${esc(cur.display_name)}" autocomplete="off">
@@ -109,6 +147,14 @@
     document.body.appendChild(ov);
     let pick = cur.avatar;
     const close = () => ov.remove();
+    const fileInp = ov.querySelector('#pfile');
+    ov.querySelector('#pchange').onclick = () => fileInp.click();
+    fileInp.onchange = async () => {
+      const f = fileInp.files && fileInp.files[0];
+      if (!f) return;
+      toast('جارٍ رفع الصورة...');
+      await uploadPhoto(f, (url) => { const big = ov.querySelector('.pbig'); if (big) big.innerHTML = ava(profile, 'xl'); });
+    };
     ov.querySelector('#pclose').onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };
     ov.querySelectorAll('.avpick').forEach((b) => b.onclick = () => {
