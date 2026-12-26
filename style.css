@@ -516,3 +516,38 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .mute:active{transform:scale(.96)}
 .pbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .pbtns .btn{min-height:42px;border-radius:12px;padding:0 14px;font-size:13px}
+/* full profile screen */
+.pfpage{display:flex;flex-direction:column;gap:16px;padding-bottom:12px}
+.pftop{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.pftop h2{font-size:18px;font-weight:800;margin:0}
+.pftop-sp{width:44px}
+.pback{width:44px;height:44px;border-radius:12px;border:1px solid var(--border,#39305D);background:var(--bg-secondary,#17142B);color:#C4B5FD;display:grid;place-items:center;cursor:pointer}
+.pback .ic{width:20px;height:20px}
+.pfava{position:relative;display:grid;place-items:center;margin-top:4px}
+.pfava .pbig{display:grid;place-items:center}
+.pfedit{position:absolute;inset-inline-end:calc(50% - 74px);bottom:-4px;width:40px;height:40px;border-radius:50%;
+  border:3px solid #090817;background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;display:grid;place-items:center;cursor:pointer}
+.pfedit .ic{width:18px;height:18px;stroke:#fff}
+.pfname{font-size:24px;font-weight:700;text-align:center;margin:6px 0 0;display:flex;align-items:center;justify-content:center;gap:8px}
+.pfver{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#10B981;color:#04231a}
+.pfver .ic{width:13px;height:13px;stroke:#04231a}
+.pfcode{text-align:center;font-size:14px;color:#C4B5FD;letter-spacing:1px}
+.pfbio{text-align:center;font-size:14px;color:#89849F;margin-top:-6px}
+.pfstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.pfstat{height:88px;border-radius:16px;background:#1A1830;border:1px solid #39305D;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.pfstat .v{font-size:22px;font-weight:800;color:#F8FAFC}
+.pfstat .l{font-size:12px;color:#89849F}
+.pfprimary{height:54px;border-radius:16px;border:0;background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;
+  font:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;margin-top:4px}
+.pfprimary .ic{width:18px;height:18px;stroke:#fff}
+.pfh{font-size:16px;font-weight:700;margin:8px 0 -4px}
+.pfrows{border-radius:16px;background:#1A1830;border:1px solid #39305D;overflow:hidden}
+.pfrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(57,48,93,.6);font-size:14px}
+.pfrow:last-child{border-bottom:0}
+.pfrow span{color:#89849F}
+.pfrow b{color:#F8FAFC;font-weight:600}
+.pfsw{min-height:34px;padding:0 12px;border-radius:10px;border:1px solid #39305D;background:#17142B;color:#C4B5FD;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.pfsw.on{background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;border-color:transparent}
+.pfprivacy{display:flex;align-items:center;gap:8px;font-size:12px;color:#89849F;line-height:1.6}
+.pfprivacy .ic{width:15px;height:15px;stroke:#89849F;flex:none}
+.pfcredit{font-size:11px;color:#6f6a86;line-height:1.7;text-align:center;margin-top:4px}

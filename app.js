@@ -120,11 +120,11 @@
       const slot = document.getElementById('meAv');
       if (slot) slot.innerHTML = ava(profile);
     }
-    if (me && !me.dataset.bound) { me.dataset.bound = '1'; me.onclick = () => openProfile(); }
+    if (me && !me.dataset.bound) { me.dataset.bound = '1'; me.onclick = () => { location.hash = '#/me'; }; }
   }
 
   /* profile sheet */
-  function openProfile() {
+  function openEdit() {
     if (!profile) return;
     const cur = { display_name: profile.display_name || '', avatar: profile.avatar || 'a1', bio: profile.bio || '' };
     const ov = document.createElement('div');
@@ -173,6 +173,7 @@
       localStorage.setItem('pl_name', nm); localStorage.setItem('pl_avatar', pick); localStorage.setItem('pl_bio', bi);
       roomProfiles[uid] = profile;
       paintMe(); close();
+      if (location.hash === '#/me') viewProfile();
       if (room) { if (room.status === 'waiting') { room.host_name = nm; room.guest_name = nm; } renderRoom(); }
       toast('تم حفظ ملفك');
     };
@@ -345,6 +346,74 @@
       c.classList.toggle('on', c.dataset.cat === 'all');
       c.onclick = () => { activeCat = c.dataset.cat; chips.forEach((x) => x.classList.toggle('on', x === c)); apply(); };
     });
+  }
+
+
+  /* full profile screen */
+  const playerCode = () => '#' + String(uid || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+  async function viewProfile() {
+    teardown();
+    document.body.classList.add('inroom');
+    if (!profile) { location.hash = '#/'; return; }
+    let st = { games: 0, wins: 0, points: 0, rank: 1 };
+    try { const r = await sb.rpc('player_stats'); if (r.data) st = r.data; } catch (e) {}
+    const A = window.PlayoraAudio;
+    app.innerHTML = `<section class="pfpage">
+      <div class="pftop">
+        <button class="pback" id="pback" aria-label="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+        <h2>ملفي الشخصي</h2>
+        <span class="pftop-sp"></span>
+      </div>
+      <div class="pfava">
+        <span class="pbig">${ava(profile, 'xl')}</span>
+        <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('grid')}</button>
+      </div>
+      <h1 class="pfname">${esc(profile.display_name)}<span class="pfver">${ico('check')}</span></h1>
+      <div class="pfcode">${playerCode()}</div>
+      <div class="pfbio">${profile.bio ? esc(profile.bio) : 'أضف سطراً عنك'}</div>
+      <div class="pfstats">
+        <div class="pfstat"><div class="v">${st.points}</div><div class="l">النقاط</div></div>
+        <div class="pfstat"><div class="v">${st.games}</div><div class="l">عدد الألعاب</div></div>
+        <div class="pfstat"><div class="v">${st.rank}</div><div class="l">الترتيب</div></div>
+      </div>
+      <button class="pfprimary" id="pedit">${ico('user')}تعديل الملف الشخصي</button>
+      <h3 class="pfh">معلوماتي</h3>
+      <div class="pfrows">
+        <div class="pfrow"><span>رمز اللاعب</span><b>${playerCode()}</b></div>
+        <div class="pfrow"><span>الصورة الشخصية</span><b>${profile.photo ? 'صورة من المعرض' : 'حرف الاسم'}</b></div>
+        <div class="pfrow"><span>الاسم المستعار</span><b>${esc(profile.display_name)}</b></div>
+      </div>
+      <div class="pfprivacy">${ico('lock')}سيظهر ملفك الشخصي لخصومك في المباريات والغرف.</div>
+      <h3 class="pfh">الصوت</h3>
+      <div class="pfrows">
+        <div class="pfrow"><span>الصوت</span><button class="pfsw ${A && !A.isMuted() ? 'on' : ''}" id="amute">${A && !A.isMuted() ? 'مفعّل' : 'مكتوم'}</button></div>
+        <div class="pfrow"><span>خلفية صوتية</span><button class="pfsw ${A && A.isAmbience() ? 'on' : ''}" id="aamb">${A && A.isAmbience() ? 'مفعّلة' : 'متوقفة'}</button></div>
+        <div class="pfrow"><span>ملف صوتي من هاتفك</span><button class="pfsw" id="afile">اختيار ملف</button></div>
+      </div>
+      <input type="file" id="acustom" accept="audio/*" hidden>
+      <div class="pfcredit">الأصوات من صنعنا، بلا موسيقى ولا إيقاع. الملف الذي تختاره يبقى في هاتفك ولا يُرفع.</div>
+    </section>`;
+
+    document.getElementById('pback').onclick = () => { location.hash = '#/'; };
+    document.getElementById('pedit').onclick = () => openEdit();
+    document.getElementById('pchange').onclick = () => openEdit();
+    const A2 = window.PlayoraAudio;
+    const mt = document.getElementById('amute');
+    if (mt) mt.onclick = () => { if (!A2) return; const m = A2.toggleMute(); mt.textContent = m ? 'مكتوم' : 'مفعّل'; mt.classList.toggle('on', !m); };
+    const am = document.getElementById('aamb');
+    if (am) am.onclick = () => { if (!A2) return; const v = A2.setAmbience(!A2.isAmbience()); am.textContent = v ? 'مفعّلة' : 'متوقفة'; am.classList.toggle('on', v); };
+    const af = document.getElementById('afile');
+    const ac = document.getElementById('acustom');
+    if (af && ac) {
+      af.onclick = () => ac.click();
+      ac.onchange = async () => {
+        const f = ac.files && ac.files[0];
+        if (!f) return;
+        if (f.size > 8 * 1024 * 1024) return toast('الملف كبير، اختر ملفاً أصغر من 8 ميغابايت', true);
+        const ok = await A2.setCustom(f);
+        toast(ok ? 'تم اختيار ملفك، وشغّله من خلفية الصوت' : 'تعذر قراءة الملف', !ok);
+      };
+    }
   }
 
   /* ---------- Room ---------- */
@@ -1337,7 +1406,7 @@
     items[0].onclick = () => { if (location.hash && location.hash !== '#/') { location.hash = '#/'; } else { window.scrollTo({ top: 0, behavior: 'smooth' }); } setOn(0); };
     items[1].onclick = () => { const g = document.getElementById('pgrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); setOn(1); };
     items[2].onclick = () => { const j = document.getElementById('jc'); if (j) { j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); } setOn(2); };
-    items[3].onclick = () => { setOn(3); if (profile) openProfile(); else toast('لم تحدد اسمك بعد'); };
+    items[3].onclick = () => { setOn(3); if (profile) location.hash = '#/me'; else toast('لم تحدد اسمك بعد'); };
   }
 
 
@@ -1370,6 +1439,7 @@
 
   /* ---------- Router ---------- */
   function route() {
+    if (location.hash === '#/me') return viewProfile();
     const m = location.hash.match(/^#\/room\/([A-Za-z0-9]{6})$/);
     if (m) return viewRoom(m[1].toUpperCase());
     const next = sessionStorage.getItem('pl_next');
