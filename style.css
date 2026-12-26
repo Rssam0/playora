@@ -540,9 +540,28 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .pfchip .ic{width:22px;height:22px}
 
 .pfhero{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:-4px}
-.pfring{position:relative;width:112px;height:112px;border-radius:50%;padding:3px;
+.pfvign{position:absolute;inset:-20px -16px auto;height:640px;pointer-events:none;z-index:0;
+  background:radial-gradient(115% 52% at 50% 18%,rgba(5,4,14,0) 34%,rgba(5,4,14,.35) 72%,rgba(5,4,14,.62) 100%)}
+.pfhero{position:relative}
+.pfbloom{position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:320px;height:320px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(196,181,253,.42) 0%,rgba(168,85,247,.42) 26%,rgba(124,58,237,.26) 48%,rgba(76,29,149,0) 74%);
+  filter:blur(10px)}
+.pffloats{position:absolute;inset:0;pointer-events:none}
+.pffloat{position:absolute;fill:none;stroke:#A78BFA;stroke-width:1.5;color:#A78BFA;filter:blur(.6px);
+  animation:pffloat 18s ease-in-out infinite alternate}
+.pffloat.f1{left:-14px;top:44px;width:62px;height:62px;opacity:.15;stroke-width:1.4;animation-duration:21s}
+.pffloat.f2{right:-10px;top:16px;width:44px;height:44px;opacity:.13;animation-duration:17s;animation-delay:-4s}
+.pffloat.f3{left:6px;top:150px;width:34px;height:34px;opacity:.16;filter:blur(.3px);animation-duration:15s;animation-delay:-8s}
+.pffloat.f4{right:14px;top:142px;width:28px;height:28px;opacity:.14;animation-duration:19s;animation-delay:-2s}
+.pffloat.f5{left:50%;top:-16px;width:20px;height:20px;margin-left:-96px;opacity:.12;filter:blur(1.4px);animation-duration:23s}
+@keyframes pffloat{from{transform:translate3d(0,0,0) rotate(-2deg)}to{transform:translate3d(0,-10px,0) rotate(3deg)}}
+.pfcrown{position:absolute;top:-20px;right:2px;width:46px;height:38px;z-index:3;transform:rotate(-12deg);
+  filter:drop-shadow(0 6px 14px rgba(245,179,60,.55)) drop-shadow(0 0 6px rgba(255,215,120,.35))}
+@media (prefers-reduced-motion: reduce){.pffloat{animation:none}}
+
+.pfring{position:relative;z-index:2;width:112px;height:112px;border-radius:50%;padding:3px;
   background:linear-gradient(155deg,#DDD6FE,#A855F7 40%,#7C3AED 75%,#4C1D95);
-  box-shadow:0 0 0 7px rgba(139,92,246,.10),0 0 34px rgba(139,92,246,.55),0 14px 40px rgba(76,29,149,.55)}
+  box-shadow:0 0 0 6px rgba(168,85,247,.14),0 0 24px rgba(196,181,253,.55),0 0 60px rgba(139,92,246,.55),0 18px 46px rgba(30,12,70,.65);z-index:2}
 .pfring .av{width:106px;height:106px;border-radius:50%;font-size:40px;object-fit:cover}
 .pfedit{position:absolute;right:-8px;bottom:-2px;width:40px;height:40px;border-radius:50%;
   border:3px solid #090817;background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;

@@ -385,8 +385,26 @@
         <h2>ملفي الشخصي</h2>
         <button class="pback" id="pback" aria-label="رجوع">${ico('back')}</button>
       </div>
+      <div class="pfvign" aria-hidden="true"></div>
       <div class="pfhero">
+        <span class="pfbloom" aria-hidden="true"></span>
+        <div class="pffloats" aria-hidden="true">
+          <svg class="pffloat f1" viewBox="0 0 24 24"><use href="#i-man"/></svg>
+          <svg class="pffloat f2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="9" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><circle cx="12" cy="14" r="1.2"/></svg>
+          <svg class="pffloat f3" viewBox="0 0 24 24"><path d="M12 3l7 7-7 11-7-11z"/></svg>
+          <svg class="pffloat f4" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/></svg>
+          <svg class="pffloat f5" viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.6.9-4.8 4.7 1.2 6.6L12 17.2 6.1 20.3l1.2-6.6L2.5 9l6.6-.9z"/></svg>
+        </div>
         <div class="pfring">
+          <svg class="pfcrown" viewBox="0 0 48 40" aria-hidden="true">
+            <defs>
+              <linearGradient id="pfGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#FFE08A"/><stop offset=".45" stop-color="#F5B33C"/><stop offset="1" stop-color="#C97A16"/>
+              </linearGradient>
+            </defs>
+            <path d="M5 30L3 11l11 8L24 6l10 13 11-8-2 19z" fill="url(#pfGold)" stroke="#A25C0D" stroke-width="1.4" stroke-linejoin="round"/>
+            <rect x="6" y="30" width="36" height="6" rx="3" fill="url(#pfGold)" stroke="#A25C0D" stroke-width="1.2"/>
+          </svg>
           ${ava(profile, 'xl')}
           <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('cam')}</button>
         </div>
