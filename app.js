@@ -29,7 +29,7 @@
     time_up: 'انتهى وقت هذه الجولة',
     not_finished: 'المباراة لم تنتهِ بعد'
   };
-  const msg = (e) => { const m = (e && e.message) || ''; return ERR[m] || 'حدث خطأ، حاول مرة أخرى'; };
+  const msg = (e) => { const m = (e && e.message) || ''; return ERR[m] || ('حدث خطأ: ' + String(m || 'غير معروف').slice(0, 80)); };
   let msgs = [], chatBox = null, uid = null, profile = null, room = null, channel = null, poll = null, online = true;
 
   const toastEl = document.getElementById('toast');
