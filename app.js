@@ -81,8 +81,16 @@
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
   ];
+
+  /* PORTAL_V2 categories */
+  const CATS = {
+    xo: 'سرعة', abj: 'كلمات', c4: 'ذكاء', sos: 'كلمات', nim: 'ذكاء', dots: 'ذكاء',
+    oth: 'لوحية', man: 'لوحية', mm: 'ذكاء', wch: 'كلمات', hl: 'سرعة', gw: 'ذكاء',
+    bs: 'لوحية', bg: 'لوحية', mathal: 'كلمات', chk: 'لوحية', rps: 'سرعة', ships: 'لوحية'
+  };
   function viewHome() {
     teardown();
+    document.body.classList.remove('inroom');
     if (!profile) {
       app.innerHTML = `
         <section class="hero"><h1>أهلاً بك في بلايورا</h1>
@@ -103,27 +111,54 @@
       };
       return;
     }
+    const liveCount = GAMES.filter((g) => g.live).length;
+    const feat = GAMES.find((g) => g.id === 'bs') || GAMES.filter((g) => g.live)[0];
+    const catOf = (g) => CATS[g.id] || 'لوحية';
     app.innerHTML = `
-      <section class="hero"><h1>العب مع صديق الآن</h1>
-      <p class="sub">أنشئ غرفة وشارك رمزها، أو أدخل رمز غرفة صديقك.</p></section>
-      <div class="panel">
-        <div class="row">
-          <div class="mkrow">${GAMES.filter(g => g.live).map(g => `<button class="btn pri mk" data-g="${g.id}">${ico(g.icon)}${g.name}</button>`).join('')}<button class="btn solo" id="mthsolo">${ico('mathal')}أكمل المثل: العب وحدك</button></div>
-          <div style="flex:1"></div>
-          <div class="field" style="max-width:220px"><label for="jc">انضم برمز الغرفة</label>
-          <input id="jc" class="code-in" maxlength="6" placeholder="------" autocomplete="off"></div>
-          <button class="btn" id="jn" style="align-self:flex-end">${ico('door')}انضمام</button>
+      <section class="phero">
+        <span class="pkick">منصة ألعاب عربية</span>
+        <h1>العب مع صديق الآن</h1>
+        <p>أنشئ غرفة، أرسل رمزها، وابدأوا المباراة خلال ثوانٍ.</p>
+      </section>
+
+      <div class="pfeat" data-name="${feat.name}" data-desc="${feat.desc}" data-cat="${catOf(feat)}">
+        <div class="pfeat-cover">
+          <span class="pinit">${feat.name.trim().charAt(0)}</span>
+          <span class="pglyph big">${ico(feat.icon)}</span>
+          <span class="ptag">اللعبة المميزة</span>
+        </div>
+        <div class="pfeat-body">
+          <span class="pfeat-name">${feat.name}</span>
+          <span class="pfeat-desc">${feat.desc}</span>
+          <button class="pfeat-cta mk" data-g="${feat.id}">${ico('bolt')}العب الآن</button>
+          <button class="pfeat-qm qm" data-g="${feat.id}">لعب سريع</button>
         </div>
       </div>
-      <div class="panel"><div class="qmt">لعب سريع: نختار لك خصماً متاحاً الآن</div><div class="mkrow">${GAMES.filter(g => g.live).map(g => `<button class="btn qm" data-g="${g.id}">${ico('bolt')}${g.name}</button>`).join('')}</div></div>
-      <h2>الألعاب</h2>
-      <div class="games">${GAMES.map(g => `
-        <div class="gcard ${g.live ? 'live' : 'off'}">
-          <div class="gicon">${g.live ? ico(g.icon) : ico('grid')}</div>
-          <div class="gname">${g.name}</div><div class="gmeta">${g.desc}</div>
-          <span class="badge ${g.live ? 'ok' : ''}">${g.live ? 'متاحة الآن' : 'قيد التطوير'}</span>
-        </div>`).join('')}</div>
-      <footer>بلايورا</footer>`;
+
+      <section class="pjoin">
+        <div class="pjoin-t">لديك رمز غرفة؟</div>
+        <div class="pjoin-row">
+          <input id="jc" class="code-in" maxlength="6" placeholder="------" autocomplete="off" aria-label="رمز الغرفة">
+          <button class="btn pri" id="jn">${ico('door')}انضمام</button>
+        </div>
+      </section>
+
+      <div class="pheadrow"><h2 class="phead">كل الألعاب</h2><span class="pcount">${liveCount} لعبة متاحة</span></div>
+      <div class="pgrid" id="pgrid">
+        ${GAMES.map((g) => `
+        <button class="pcard ${g.live ? 'mk' : 'off'}" ${g.live ? `data-g="${g.id}"` : 'disabled'} data-name="${g.name}" data-desc="${g.desc}" data-cat="${catOf(g)}">
+          <span class="pcover g-${g.id}">
+            <span class="pinit">${g.name.trim().charAt(0)}</span>
+            <span class="pglyph">${ico(g.live ? g.icon : 'grid')}</span>
+          </span>
+          <span class="pname">${g.name}</span>
+          <span class="pdesc">${g.desc}</span>
+          <span class="pstate ${g.live ? 'ok' : ''}">${g.live ? 'متاحة الآن' : 'قيد التطوير'}</span>
+        </button>`).join('')}
+      </div>
+      <p class="pempty" id="pEmpty" hidden>لا توجد لعبة تطابق بحثك.</p>
+      <button class="psolo" id="mthsolo">${ico('mathal')}أكمل المثل: العب وحدك</button>`;
+
     app.querySelectorAll('.mk').forEach((b) => b.onclick = async () => {
       app.querySelectorAll('.mk').forEach((x) => x.disabled = true);
       const { data, error } = await sb.rpc('create_room', { p_game: b.dataset.g });
@@ -145,11 +180,38 @@
     const go = () => { const c = document.getElementById('jc').value.trim().toUpperCase(); if (c.length === 6) location.hash = '#/room/' + c; else toast('الرمز مكوّن من 6 خانات', true); };
     document.getElementById('jn').onclick = go;
     document.getElementById('jc').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+
+    /* search + category filter */
+    const q = document.getElementById('q');
+    const chips = [...document.querySelectorAll('.pchip')];
+    let activeCat = 'all';
+    const match = (el, t) => {
+      if (!t) return true;
+      const n = el.dataset.name || '', d = el.dataset.desc || '';
+      return n.indexOf(t) !== -1 || d.indexOf(t) !== -1;
+    };
+    const apply = () => {
+      const t = q && q.value ? q.value.trim() : '';
+      let shown = 0;
+      app.querySelectorAll('.pcard').forEach((c) => {
+        const ok = match(c, t) && (activeCat === 'all' || c.dataset.cat === activeCat);
+        c.hidden = !ok; if (ok) shown++;
+      });
+      const f = app.querySelector('.pfeat');
+      if (f) f.hidden = !(match(f, t) && (activeCat === 'all' || f.dataset.cat === activeCat));
+      const em = document.getElementById('pEmpty'); if (em) em.hidden = shown > 0;
+    };
+    if (q) { q.oninput = apply; if (q.value) apply(); }
+    chips.forEach((c) => {
+      c.classList.toggle('on', c.dataset.cat === 'all');
+      c.onclick = () => { activeCat = c.dataset.cat; chips.forEach((x) => x.classList.toggle('on', x === c)); apply(); };
+    });
   }
 
   /* ---------- Room ---------- */
   async function viewRoom(code) {
     teardown();
+    document.body.classList.add('inroom');
     if (!profile) { sessionStorage.setItem('pl_next', code); location.hash = '#/'; return; }
     app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">جارٍ فتح الغرفة...</p>';
     const { data, error } = await sb.rpc('join_room', { p_code: code });
@@ -1100,6 +1162,19 @@
     bindActions(r);
   }
 
+
+  /* PORTAL_V2 bottom bar */
+  function bindPortalBar() {
+    const bar = document.getElementById('portalbar');
+    if (!bar) return;
+    const items = [...bar.querySelectorAll('.pbi')];
+    const setOn = (k) => items.forEach((b, x) => b.classList.toggle('on', x === k));
+    items[0].onclick = () => { if (location.hash && location.hash !== '#/') { location.hash = '#/'; } else { window.scrollTo({ top: 0, behavior: 'smooth' }); } setOn(0); };
+    items[1].onclick = () => { const g = document.getElementById('pgrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); setOn(1); };
+    items[2].onclick = () => { const j = document.getElementById('jc'); if (j) { j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); } setOn(2); };
+    items[3].onclick = () => { toast(profile ? ('تلعب باسم ' + profile.display_name) : 'لم تحدد اسمك بعد'); setOn(3); };
+  }
+
   /* ---------- Router ---------- */
   function route() {
     const m = location.hash.match(/^#\/room\/([A-Za-z0-9]{6})$/);
@@ -1109,6 +1184,7 @@
     viewHome();
   }
   app.innerHTML = '<div class="loading"><span class="spin"></span><p>جارٍ التحميل...</p></div>';
+  bindPortalBar();
   window.addEventListener('hashchange', route);
   ensureAuth().then(route).catch((e) => { app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">تعذر الاتصال بالخادم. أعد المحاولة بعد قليل.</p>'; console.error(e); });
 })();

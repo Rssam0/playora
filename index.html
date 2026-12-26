@@ -4,12 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>بلايورا | منصة الألعاب</title>
-<meta name="theme-color" content="#10121C">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0A0D16">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F2A65A'/%3E%3Cpath d='M22 48V16h13a11 11 0 010 22H22' fill='none' stroke='%23140d05' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>document.write('<link rel="stylesheet" href="style.css?v='+Math.floor(Date.now()/60000)+'">')</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%237165E8'/%3E%3Cpath d='M22 48V16h13a11 11 0 010 22H22' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,21 +45,45 @@
     <symbol id="i-gw" viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/><path d="M17 3l3 3M20 3l-3 3"/></symbol>
     <symbol id="i-mathal" viewBox="0 0 24 24"><path d="M4 6h10M4 11h16M4 16h7"/><path d="M15 17l2 2 4-5"/></symbol>
       <symbol id="i-chk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
   </defs>
 </svg>
 
-<header class="top">
-  <a class="brand" href="#/" aria-label="بلايورا">
-    <span class="logo"><svg viewBox="0 0 64 64"><path d="M22 48V16h13a11 11 0 010 22H22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="brand-name">بلايورا</span>
-  </a>
-  <div class="me" id="me" hidden>
-    <svg class="ic"><use href="#i-user"/></svg><span id="meName"></span>
+<header class="pbar">
+  <div class="pbar-row">
+    <a class="brand" href="#/" aria-label="بلايورا">
+      <span class="logo"><svg viewBox="0 0 64 64"><path d="M22 48V16h13a11 11 0 010 22H22" fill="none" stroke="#140d05" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-txt">
+        <span class="brand-name">بلايورا</span>
+        <span class="tagline">ألعاب عربية سريعة لشخصين</span>
+      </span>
+    </a>
+    <div class="me" id="me" hidden>
+      <svg class="ic"><use href="#i-user"/></svg><span id="meName"></span>
+    </div>
+  </div>
+  <div class="psearch">
+    <svg class="ic"><use href="#i-search"/></svg>
+    <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="ابحث عن لعبة" aria-label="ابحث عن لعبة">
+  </div>
+  <div class="pchips" role="tablist" aria-label="تصنيفات الألعاب">
+    <button class="pchip on" data-cat="all" role="tab">الكل</button>
+    <button class="pchip" data-cat="سرعة" role="tab">سرعة</button>
+    <button class="pchip" data-cat="ذكاء" role="tab">ذكاء</button>
+    <button class="pchip" data-cat="كلمات" role="tab">كلمات</button>
+    <button class="pchip" data-cat="لوحية" role="tab">لوحية</button>
   </div>
 </header>
 
 <main id="app" class="wrap"></main>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<nav class="portalbar" id="portalbar" aria-label="التنقل الرئيسي">
+  <button class="pbi on"><svg class="ic"><use href="#i-grid"/></svg><span>الرئيسية</span></button>
+  <button class="pbi"><svg class="ic"><use href="#i-bolt"/></svg><span>الألعاب</span></button>
+  <button class="pbi"><svg class="ic"><use href="#i-door"/></svg><span>انضم برمز</span></button>
+  <button class="pbi"><svg class="ic"><use href="#i-user"/></svg><span>حسابي</span></button>
+</nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>(function(){var v=Math.floor(Date.now()/60000);document.write('<script src="config.js?v='+v+'"><\/script><script src="app.js?v='+v+'"><\/script>')})()</script>
