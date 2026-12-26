@@ -117,7 +117,7 @@
     const me = document.getElementById('me');
     if (profile) {
       me.hidden = false;
-      document.getElementById('meName').innerHTML = esc(profile.display_name) + ver(profile);
+      document.getElementById('meName').innerHTML = ver(profile) + esc(profile.display_name);
       const slot = document.getElementById('meAv');
       if (slot) slot.innerHTML = ava(profile);
     }
@@ -408,7 +408,7 @@
           ${ava(profile, 'xl')}
           <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('cam')}</button>
         </div>
-        <h1 class="pfname">${esc(profile.display_name)}${profile.verified ? '<span class="pfver" title="موثّق">' + ico('check') + '</span>' : ''}</h1>
+        <h1 class="pfname">${profile.verified ? '<span class="pfver" title="موثّق">' + ico('check') + '</span>' : ''}${esc(profile.display_name)}</h1>
         <div class="pfcode">${playerCode()}</div>
         <div class="pfbio">${profile.bio ? esc(profile.bio) : 'لاعب في بلايورا'}<span class="pfbioic">${ico('man')}</span></div>
       </div>
@@ -534,7 +534,7 @@
     const l = chatBox.querySelector('.cmsgs');
     l.innerHTML = msgs.length ? msgs.map((m) => {
       const who = roomProfiles[m.sender] || { display_name: m.sender_name, avatar: 'a1' };
-      return `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cav">${ava(who)}</span><div class="cbody"><span class="cn">${esc(m.sender_name)}${ver(who)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div></div>`;
+      return `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cav">${ava(who)}</span><div class="cbody"><span class="cn">${ver(who)}${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div></div>`;
     }).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
     l.scrollTop = l.scrollHeight;
   }
