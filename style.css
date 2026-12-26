@@ -365,9 +365,9 @@ main.wrap{max-width:720px;margin:0 auto;padding:var(--space-4) var(--space-4) ca
   background:
     radial-gradient(120% 120% at 88% 0%, rgba(168,85,247,.30), transparent 58%),
     linear-gradient(160deg,#1B1636,#120F26 70%)}
-.hero2-art{position:absolute;inset-inline-start:-6px;top:50%;transform:translateY(-50%);opacity:.9;pointer-events:none}
+.hero2-art{position:absolute;inset-inline-end:-10px;top:50%;transform:translateY(-50%);opacity:.95;pointer-events:none}
 .hero2-art svg{width:118px;height:118px}
-.hero2-txt{position:relative;z-index:2;max-width:62%}
+.hero2-txt{position:relative;z-index:2;max-width:70%}
 .hero2 h1{font-size:var(--text-xl);font-weight:800;line-height:1.25;margin:0 0 var(--space-2);letter-spacing:-.2px}
 .hero2 p{font-size:var(--text-sm);font-weight:400;line-height:1.65;color:var(--text-secondary);margin:0 0 var(--space-4)}
 .cta{display:inline-flex;align-items:center;gap:var(--space-2);min-height:48px;padding:0 18px;border:0;
