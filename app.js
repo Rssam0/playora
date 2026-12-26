@@ -1338,6 +1338,34 @@
     items[3].onclick = () => { setOn(3); if (profile) openProfile(); else toast('لم تحدد اسمك بعد'); };
   }
 
+
+  /* audio hooks (module lives in audio.js) */
+  function audioHook() {
+    const A = window.PlayoraAudio;
+    if (!A) return;
+    document.addEventListener('click', (e) => { if (e.target.closest('button')) A.sfx('button'); }, true);
+    const btn = document.getElementById('mute');
+    if (btn) {
+      const paint = () => { btn.innerHTML = '<svg class="ic"><use href="#' + (A.isMuted() ? 'i-mute' : 'i-sound') + '"/></svg>'; };
+      paint();
+      btn.onclick = () => { A.toggleMute(); paint(); };
+    }
+    let last = '';
+    const mo = new MutationObserver(() => {
+      const st = document.querySelector('.status');
+      if (!st) return;
+      const t = st.textContent.trim();
+      if (!t || t === last) return;
+      last = t;
+      if (t.indexOf('إجابة صحيحة') === 0) A.sfx('correct');
+      else if (t.indexOf('إجابة غير صحيحة') === 0) A.sfx('wrong');
+      else if (t.indexOf('فزت') === 0 || t.indexOf('خسرت') === 0 || t.indexOf('تعادل') === 0 || t.indexOf('انتهت الجولات') === 0) A.sfx('end');
+      else if (t.indexOf('جارٍ البحث') === 0) A.sfx('join');
+    });
+    const appEl = document.getElementById('app');
+    if (appEl) mo.observe(appEl, { childList: true, subtree: true, characterData: true });
+  }
+
   /* ---------- Router ---------- */
   function route() {
     const m = location.hash.match(/^#\/room\/([A-Za-z0-9]{6})$/);
@@ -1348,6 +1376,7 @@
   }
   app.innerHTML = '<div class="loading"><span class="spin"></span><p>جارٍ التحميل...</p></div>';
   bindPortalBar();
+  audioHook();
   window.addEventListener('hashchange', route);
   ensureAuth().then(route).catch((e) => { app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">تعذر الاتصال بالخادم. أعد المحاولة بعد قليل.</p>'; console.error(e); });
 })();

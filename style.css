@@ -511,3 +511,6 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .phint{font-size:11px;color:var(--text-muted,#89849F)}
 #me .av-photo{width:32px;height:32px}
 .cm .cav .av-photo{width:26px;height:26px}
+.mute{width:44px;height:44px;border-radius:12px;border:1px solid var(--border,#39305D);background:var(--bg-secondary,#17142B);color:var(--primary-soft,#C4B5FD);display:grid;place-items:center;cursor:pointer;margin-inline-end:8px}
+.mute .ic{width:20px;height:20px}
+.mute:active{transform:scale(.96)}

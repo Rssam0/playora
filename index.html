@@ -8,7 +8,7 @@
 <meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="pragma" content="no-cache">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F2A65A'/%3E%3Cpath d='M22 48V16h13a11 11 0 010 22H22' fill='none' stroke='%23140d05' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<script>window.PLAYORA_V='20261226d';document.write('<link rel="stylesheet" href="style.css?v='+window.PLAYORA_V+'">')</script>
+<script>window.PLAYORA_V='20261226e';document.write('<link rel="stylesheet" href="style.css?v='+window.PLAYORA_V+'">')</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -47,6 +47,8 @@
     <symbol id="i-gw" viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/><path d="M17 3l3 3M20 3l-3 3"/></symbol>
     <symbol id="i-mathal" viewBox="0 0 24 24"><path d="M4 6h10M4 11h16M4 16h7"/><path d="M15 17l2 2 4-5"/></symbol>
       <symbol id="i-chk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 8.5a5 5 0 010 7"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l4 6M21 9l-4 6"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
   </defs>
 </svg>
@@ -60,6 +62,7 @@
         <span class="tagline">ألعاب عربية سريعة لشخصين</span>
       </span>
     </a>
+    <button class="mute" id="mute" aria-label="الصوت"><svg class="ic"><use href="#i-mute"/></svg></button>
     <div class="me" id="me" hidden>
       <span id="meAv"></span><span id="meName"></span>
     </div>
@@ -91,7 +94,8 @@
   <button class="pbi"><svg class="ic"><use href="#i-user"/></svg><span>حسابي</span></button>
 </nav>
 
+<script>document.write('<script src="audio.js?v='+window.PLAYORA_V+'"><\/script>')</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script>(function(){var v=window.PLAYORA_V||'20261226d';document.write('<script src="config.js?v='+v+'"><\/script><script src="app.js?v='+v+'"><\/script>')})()</script>
+<script>(function(){var v=window.PLAYORA_V||'20261226e';document.write('<script src="config.js?v='+v+'"><\/script><script src="app.js?v='+v+'"><\/script>')})()</script>
 </body>
 </html>
