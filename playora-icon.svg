@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Playora">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090817"/><stop offset="100%" stop-color="#17142B"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7C3AED"/><stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="controller" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <ellipse cx="256" cy="256" rx="195" ry="105" transform="rotate(-28 256 256)" fill="none" stroke="url(#purple)" stroke-width="19" stroke-linecap="round"/>
+  <path d="M145 185 Q155 145 195 145 H317 Q357 145 367 185 L405 310 Q414 355 377 368 Q353 376 331 351 L298 319 H214 L181 351 Q159 376 135 368 Q98 355 107 310 Z" fill="url(#controller)"/>
+  <path d="M175 211 H205 V241 H235 V271 H205 V301 H175 V271 H145 V241 H175 Z" fill="#30205B"/>
+  <circle cx="316" cy="229" r="15" fill="#30205B"/>
+  <circle cx="350" cy="263" r="15" fill="#30205B"/>
+  <circle cx="316" cy="297" r="15" fill="#30205B"/>
+</svg>

@@ -188,25 +188,27 @@
 
   /* ---------- Home ---------- */
   const GAMES = [
-    { id: 'xo', name: 'إكس أو', desc: 'مواجهة سريعة بين لاعبين', live: true, icon: 'x' },
-    { id: 'abj', name: 'حيوان نبات جماد', desc: 'تحدي الحروف والسرعة', live: true, icon: 'abj' },
-    { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط', live: true, icon: 'c4' },
+    { id: 'xo', name: 'إكس أو', desc: 'مواجهة سريعة بين لاعبين', live: true, icon: 'x', type: 'استراتيجية', players: [2], dur: 3, en: 'xo tic tac toe' },
+    { id: 'abj', name: 'حيوان نبات جماد', desc: 'تحدي الحروف والسرعة', live: true, icon: 'abj', type: 'كلمات', players: [2], dur: 5, en: 'scattergories names animals things letters' },
+    { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط', live: true, icon: 'c4', type: 'استراتيجية', players: [2], dur: 6, en: 'connect four 4 in a row' },
     { id: 'ships', name: 'معركة السفن', desc: 'تخمين واستراتيجية' },
-    { id: 'sos', name: 'إس أو إس', desc: 'كوّن الكلمة وسجّل النقاط', live: true, icon: 'sos' },
-    { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim' },
-    { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots' },
-    { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth' },
-    { id: 'man', name: 'المنقلة', desc: 'ازرع البذور واجمع الأكثر', live: true, icon: 'man' },
-    { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm' },
-    { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch' },
-    { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl' },
-    { id: 'gw', name: 'من هو؟', desc: 'خمّن شخصية خصمك بالأسئلة', live: true, icon: 'gw' },
-    { id: 'bs', name: 'المعركة البحرية', desc: 'أغرق أسطول خصمك قبل أن يغرق أسطولك', live: true, icon: 'bs' },
-    { id: 'bg', name: 'الطاولة', desc: 'ارمِ النرد وأخرج قطعك قبل خصمك', live: true, icon: 'bg' },
-    { id: 'mathal', name: 'أكمل المثل السوداني', desc: 'أكمل المثل قبل خصمك', live: true, icon: 'mathal' },
-    { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk' },
-    { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock' }
+    { id: 'sos', name: 'إس أو إس', desc: 'كوّن الكلمة وسجّل النقاط', live: true, icon: 'sos', type: 'كلمات', players: [2], dur: 6, en: 'sos word grid' },
+    { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim', type: 'ألغاز', players: [2], dur: 4, en: 'nim matchsticks' },
+    { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots', type: 'استراتيجية', players: [2], dur: 8, en: 'dots and boxes squares' },
+    { id: 'oth', name: 'أوثيلو', desc: 'احصر قطع الخصم واقلبها', live: true, icon: 'oth', type: 'استراتيجية', players: [2], dur: 9, en: 'othello reversi' },
+    { id: 'man', name: 'المنقلة', desc: 'ازرع البذور واجمع الأكثر', live: true, icon: 'man', type: 'استراتيجية', players: [2], dur: 10, en: 'mancala seeds' },
+    { id: 'mm', name: 'العقل المدبر', desc: 'اكسر رمز خصمك بالألوان', live: true, icon: 'mm', type: 'ألغاز', players: [2], dur: 7, en: 'mastermind code colours' },
+    { id: 'wch', name: 'تحدي الكلمات', desc: 'كوّن أطول الكلمات من الحروف', live: true, icon: 'wch', type: 'كلمات', players: [2], dur: 6, en: 'word challenge letters' },
+    { id: 'hl', name: 'أعلى أم أدنى', desc: 'خمّن الرقم السري قبل خصمك', live: true, icon: 'hl', type: 'ألغاز', players: [2], dur: 3, en: 'higher lower guess number' },
+    { id: 'gw', name: 'من هو؟', desc: 'خمّن شخصية خصمك بالأسئلة', live: true, icon: 'gw', type: 'ألغاز', players: [2], dur: 5, en: 'guess who questions' },
+    { id: 'bs', name: 'المعركة البحرية', desc: 'أغرق أسطول خصمك قبل أن يغرق أسطولك', live: true, icon: 'bs', type: 'استراتيجية', players: [2], dur: 9, en: 'battleship fleet' },
+    { id: 'bg', name: 'الطاولة', desc: 'ارمِ النرد وأخرج قطعك قبل خصمك', live: true, icon: 'bg', type: 'استراتيجية', players: [2], dur: 12, en: 'backgammon dice' },
+    { id: 'mathal', name: 'أكمل المثل السوداني', desc: 'أكمل المثل قبل خصمك', live: true, icon: 'mathal', type: 'كلمات', players: [1, 2], dur: 4, en: 'sudanese proverbs sayings' },
+    { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk', type: 'استراتيجية', players: [2], dur: 10, en: 'checkers draughts' },
+    { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock', type: 'أخرى', players: [2], dur: 2, en: 'rock paper scissors' }
   ];
+  const TYPES = ['ألغاز', 'استراتيجية', 'كلمات', 'جماعية', 'أخرى'];
+  const DUR = (m) => (m <= 4 ? 'سريعة' : m <= 8 ? 'متوسطة' : 'طويلة');
 
   /* PORTAL_V2 categories */
   const CATS = {
@@ -240,8 +242,19 @@
     const catOf = (g) => CATS[g.id] || 'لوحية';
     const liveCount = GAMES.filter((g) => g.live).length;
     const featured = ['bs', 'bg', 'mathal'].map((id) => GAMES.find((g) => g.id === id)).filter(Boolean);
+    const favKey = 'pl_favs_' + uid;
+    const recKey = 'pl_recent_' + uid;
+    const filKey = 'pl_filters_' + uid;
+    const readArr = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+    const writeArr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    let favs = readArr(favKey);
+    let recent = readArr(recKey);
+    let f = Object.assign({ q: '', players: '', type: '', sort: 'recent', favOnly: false }, (() => { try { return JSON.parse(localStorage.getItem(filKey) || '{}'); } catch (e) { return {}; } })());
+    const saveF = () => { try { localStorage.setItem(filKey, JSON.stringify(f)); } catch (e) {} };
+    const typeOf = (g) => g.type || 'أخرى';
     const card = (g, quick) => `
-      <div class="gcard2 ${g.live ? '' : 'soon'}" data-g="${g.id}" data-name="${g.name}" data-desc="${g.desc}" data-cat="${catOf(g)}">
+      <div class="gcard2 ${g.live ? '' : 'soon'}" data-g="${g.id}" data-name="${g.name}" data-desc="${g.desc}" data-type="${typeOf(g)}">
+        <button class="gfav ${favs.indexOf(g.id) !== -1 ? 'on' : ''}" data-g="${g.id}" aria-label="المفضلة" title="المفضلة">${ico('star')}</button>
         <div class="gicon2">${ico(g.live ? g.icon : 'grid')}</div>
         <div class="gname2">${g.name}</div>
         <div class="gdesc2">${g.desc}</div>
@@ -284,23 +297,54 @@
       </section>
 
       <section class="sec" id="allgames">
-        <div class="sec-head"><h2>كل الألعاب</h2><span class="count">${liveCount} لعبة متاحة</span></div>
-        <div class="pgrid" id="pgrid">${GAMES.map((g) => card(g, false)).join('')}</div>
-        <p class="pempty" id="pEmpty" hidden>لا توجد لعبة تطابق بحثك.</p>
+        <div class="sec-head"><h2>كل الألعاب</h2><span class="count" id="gcount">${liveCount} لعبة</span></div>
+        <div class="psearch">
+          <div class="psfield">${ico('search')}<input id="q" type="search" autocomplete="off" placeholder="ابحث باسم اللعبة أو عدد اللاعبين" aria-label="ابحث عن لعبة"></div>
+          <button class="psfilt" id="fbtn" aria-label="تصفية وترتيب">${ico('filt')}</button>
+        </div>
+        <div class="pquick-row" role="tablist" aria-label="اختصارات">
+          <button class="pquick" data-k="all" role="tab">الكل</button>
+          <button class="pquick" data-k="recent" role="tab">آخر ما لعبت</button>
+          <button class="pquick" data-k="alpha" role="tab">أبجدياً</button>
+          <button class="pquick" data-k="fav" role="tab">المفضلة</button>
+        </div>
+        <div class="fchips" id="fchips" hidden></div>
+        <div class="pgrid" id="pgrid"></div>
+        <div class="pempty2" id="pEmpty" hidden>
+          ${ico('search')}
+          <b>ما لقينا ألعاب مطابقة</b>
+          <span>جرّب كلمة أخرى، أو امسح الفلاتر لعرض كل الألعاب.</span>
+          <button class="btn" id="pClear">امسح الفلاتر</button>
+        </div>
         <button class="psolo" id="mthsolo">${ico('mathal')}أكمل المثل: العب وحدك</button>
-      </section>`;
+      </section>
+      <div class="fsheet" id="fsheet" hidden>
+        <div class="fscrim"></div>
+        <div class="fpanel" role="dialog" aria-modal="true" aria-label="تصفية الألعاب">
+          <div class="fhead"><h3>التصفية والترتيب</h3><button class="fx" aria-label="إغلاق">${ico('x')}</button></div>
+          <div class="fsec"><span class="flab">عدد اللاعبين</span>
+            <div class="fopts">
+              <button class="fopt" data-k="players" data-v="1">لاعب واحد</button>
+              <button class="fopt" data-k="players" data-v="2">لاعبان</button>
+              <button class="fopt" data-k="players" data-v="34">3-4 لاعبين</button>
+              <button class="fopt" data-k="players" data-v="4+">أكثر من 4</button>
+            </div>
+          </div>
+          <div class="fsec"><span class="flab">نوع اللعبة</span>
+            <div class="fopts">${TYPES.map((t) => `<button class="fopt" data-k="type" data-v="${t}">${t}</button>`).join('')}</div>
+          </div>
+          <div class="fsec"><span class="flab">الترتيب</span>
+            <div class="fopts">
+              <button class="fopt" data-k="sort" data-v="recent">آخر ما لعبت</button>
+              <button class="fopt" data-k="sort" data-v="added">الأحدث</button>
+              <button class="fopt" data-k="sort" data-v="alpha">أبجدياً</button>
+              <button class="fopt" data-k="sort" data-v="short">الأقصر</button>
+            </div>
+          </div>
+          <div class="fact"><button class="btn pri" id="fapply">تطبيق الفلاتر</button><button class="btn" id="freset">إعادة تعيين</button></div>
+        </div>
+      </div>`;
 
-    app.querySelectorAll('.mk').forEach((b) => b.onclick = async (e) => {
-      if (e) e.stopPropagation();
-      app.querySelectorAll('.mk').forEach((x) => x.disabled = true);
-      const { data, error } = await sb.rpc('create_room', { p_game: b.dataset.g });
-      if (error) { app.querySelectorAll('.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
-      location.hash = '#/room/' + data.code;
-    });
-    app.querySelectorAll('.gcard2').forEach((c) => c.onclick = () => {
-      const b = c.querySelector('.play.mk');
-      if (b && !b.disabled) b.click();
-    });
     const sb1 = document.getElementById('mthsolo'); if (sb1) sb1.onclick = async () => {
       sb1.disabled = true; const { data, error } = await sb.rpc('mth_solo');
       if (error) { sb1.disabled = false; return toast(msg(error), true); }
@@ -320,33 +364,129 @@
     const br = document.getElementById('browse');
     if (br) br.onclick = () => { const s = document.getElementById('allgames'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
-    /* search + category filter */
-    const q = document.getElementById('q');
-    const chips = [...document.querySelectorAll('.pchip')];
-    let activeCat = 'all';
-    const match = (el, t) => {
-      if (!t) return true;
-      const n = el.dataset.name || '', d = el.dataset.desc || '';
-      return n.indexOf(t) !== -1 || d.indexOf(t) !== -1;
+    /* ---------- search, shortcuts and filters ---------- */
+    const sortGames = (list) => {
+      const byRecent = (a, b) => {
+        const ia = recent.indexOf(a.id), ib = recent.indexOf(b.id);
+        if (ia === -1 && ib === -1) return GAMES.indexOf(a) - GAMES.indexOf(b);
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      };
+      const c = list.slice();
+      if (f.sort === 'alpha') c.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+      else if (f.sort === 'short') c.sort((a, b) => (a.dur || 99) - (b.dur || 99));
+      else if (f.sort === 'added') c.sort((a, b) => GAMES.indexOf(b) - GAMES.indexOf(a));
+      else c.sort(byRecent);
+      return c;
     };
-    const apply = () => {
-      const t = q && q.value ? q.value.trim() : '';
-      let shown = 0;
-      app.querySelectorAll('.gcard2').forEach((c) => {
-        const ok = match(c, t) && (activeCat === 'all' || c.dataset.cat === activeCat);
-        c.hidden = !ok; if (ok) shown++;
-      });
-      app.querySelectorAll('.frow .gcard2').forEach((f) => {
-        const ok = match(f, t) && (activeCat === 'all' || f.dataset.cat === activeCat);
-        f.hidden = !ok;
-      });
-      const em = document.getElementById('pEmpty'); if (em) em.hidden = shown > 0;
+    const hay = (g) => [g.name, g.desc, g.en, typeOf(g), (g.players || [2]).map((n) => (n === 1 ? 'لاعب واحد solo' : 'لاعبان 2 players')).join(' '), DUR(g.dur || 6), 'سريعة fast'].join(' ').toLowerCase();
+    const matchQ = (g, t) => !t || hay(g).indexOf(t) !== -1;
+    const matchP = (g, k) => {
+      if (!k) return true;
+      const ps = g.players || [2];
+      if (k === '1') return ps.indexOf(1) !== -1;
+      if (k === '2') return ps.indexOf(2) !== -1;
+      if (k === '34') return ps.some((n) => n >= 3 && n <= 4);
+      if (k === '4+') return ps.some((n) => n > 4);
+      return true;
     };
-    if (q) { q.oninput = apply; if (q.value) apply(); }
-    chips.forEach((c) => {
-      c.classList.toggle('on', c.dataset.cat === 'all');
-      c.onclick = () => { activeCat = c.dataset.cat; chips.forEach((x) => x.classList.toggle('on', x === c)); apply(); };
+    const matchT = (g, k) => !k || typeOf(g) === k;
+    const pass = (g) => matchQ(g, f.q) && matchP(g, f.players) && matchT(g, f.type) && (!f.favOnly || favs.indexOf(g.id) !== -1);
+    const grid = document.getElementById('pgrid');
+    const emptyBox = document.getElementById('pEmpty');
+    const chipRow = document.getElementById('fchips');
+    const renderChips = () => {
+      const out = [];
+      if (f.q) out.push(`<button class="fchip" data-x="q">«${esc(f.q)}»${ico('x')}</button>`);
+      if (f.players) out.push(`<button class="fchip" data-x="players">${f.players === '1' ? 'لاعب واحد' : f.players === '2' ? 'لاعبان' : f.players === '34' ? '3-4 لاعبين' : 'أكثر من 4'}${ico('x')}</button>`);
+      if (f.type) out.push(`<button class="fchip" data-x="type">${esc(f.type)}${ico('x')}</button>`);
+      if (f.favOnly) out.push(`<button class="fchip" data-x="favOnly">المفضلة${ico('x')}</button>`);
+      if (!chipRow) return;
+      chipRow.innerHTML = out.join('');
+      chipRow.hidden = !out.length;
+      chipRow.querySelectorAll('.fchip').forEach((b) => b.onclick = () => { const k = b.dataset.x; if (k === 'q') { f.q = ''; const qi = document.getElementById('q'); if (qi) qi.value = ''; } else if (k === 'favOnly') f.favOnly = false; else f[k] = ''; saveF(); render(); });
+    };
+    const render = () => {
+      const list = GAMES.filter((g) => g.live && pass(g));
+      const ordered = sortGames(list);
+      grid.innerHTML = ordered.map((g) => card(g, false)).join('');
+      const n = ordered.length;
+      if (emptyBox) emptyBox.hidden = n > 0;
+      const cnt = document.getElementById('gcount');
+      if (cnt) cnt.textContent = n === 1 ? 'لعبة واحدة' : n + ' لعبة';
+      document.querySelectorAll('.pquick').forEach((b) => b.classList.toggle('on', (b.dataset.k || 'all') === quickKey()));
+      renderChips();
+      bindCards();
+    };
+    const quickKey = () => (f.favOnly ? 'fav' : f.sort === 'alpha' ? 'alpha' : f.sort === 'recent' && !f.q && !f.players && !f.type ? 'recent' : f.sort === 'recent' ? 'recent' : 'all');
+    const bindCards = () => {
+      app.querySelectorAll('.gcard2').forEach((c) => c.onclick = (e) => {
+        if (e.target.closest('.gfav')) return;
+        const b = c.querySelector('.play.mk');
+        if (b && !b.disabled) b.click();
+      });
+      app.querySelectorAll('.gfav').forEach((b) => b.onclick = (e) => {
+        e.stopPropagation();
+        const id = b.dataset.g;
+        favs = favs.indexOf(id) === -1 ? [id].concat(favs) : favs.filter((x) => x !== id);
+        writeArr(favKey, favs);
+        render();
+        toast(favs.indexOf(id) !== -1 ? 'أُضيفت إلى المفضلة' : 'أُزيلت من المفضلة');
+      });
+      app.querySelectorAll('.mk').forEach((b) => b.onclick = (e) => { if (e) e.stopPropagation(); play(b); });
+    };
+    const play = async (b) => {
+      recent = [b.dataset.g].concat(recent.filter((x) => x !== b.dataset.g)).slice(0, 12);
+      writeArr(recKey, recent);
+      app.querySelectorAll('.mk').forEach((x) => x.disabled = true);
+      const { data, error } = await sb.rpc('create_room', { p_game: b.dataset.g });
+      if (error) { app.querySelectorAll('.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
+      location.hash = '#/room/' + data.code;
+    };
+    const qi = document.getElementById('q');
+    let tq = null;
+    if (qi) {
+      qi.value = f.q || '';
+      qi.oninput = () => { clearTimeout(tq); tq = setTimeout(() => { f.q = qi.value.trim(); saveF(); render(); }, 250); };
+    }
+    document.querySelectorAll('.pquick').forEach((b) => b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === 'all') { f.favOnly = false; f.sort = 'recent'; f.q = ''; f.players = ''; f.type = ''; if (qi) qi.value = ''; }
+      else if (k === 'recent') { f.favOnly = false; f.sort = 'recent'; }
+      else if (k === 'alpha') { f.favOnly = false; f.sort = 'alpha'; }
+      else if (k === 'fav') { f.favOnly = true; f.sort = 'recent'; }
+      saveF(); render();
+      const g = document.getElementById('allgames'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+    /* filter sheet */
+    const sheet = document.getElementById('fsheet');
+    const openSheet = () => { if (!sheet) return; sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('on')); };
+    const closeSheet = () => { if (!sheet) return; sheet.classList.remove('on'); setTimeout(() => { sheet.hidden = true; }, 180); };
+    const fb = document.getElementById('fbtn'); if (fb) fb.onclick = openSheet;
+    if (sheet) {
+      const tmp = { players: f.players, type: f.type, sort: f.sort };
+      const paintOpts = () => {
+        sheet.querySelectorAll('.fopt').forEach((b) => {
+          const k = b.dataset.k, v = b.dataset.v || '';
+          b.classList.toggle('on', (tmp[k] || '') === v);
+        });
+      };
+      sheet.querySelectorAll('.fopt').forEach((b) => b.onclick = () => {
+        const k = b.dataset.k, v = b.dataset.v || '';
+        tmp[k] = (tmp[k] === v) ? '' : v;
+        if (k === 'sort' && !tmp[k]) tmp[k] = 'recent';
+        paintOpts();
+      });
+      sheet.querySelector('.fscrim').onclick = closeSheet;
+      sheet.querySelector('.fx').onclick = closeSheet;
+      document.getElementById('fapply').onclick = () => { f.players = tmp.players; f.type = tmp.type; f.sort = tmp.sort || 'recent'; saveF(); closeSheet(); render(); };
+      document.getElementById('freset').onclick = () => { tmp.players = ''; tmp.type = ''; tmp.sort = 'recent'; paintOpts(); };
+      paintOpts();
+    }
+    const clearBtn = document.getElementById('pClear');
+    if (clearBtn) clearBtn.onclick = () => { f = { q: '', players: '', type: '', sort: 'recent', favOnly: false }; saveF(); if (qi) qi.value = ''; render(); };
+    render();
   }
 
 

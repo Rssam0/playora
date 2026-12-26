@@ -636,3 +636,64 @@ body.pfscreen .pbi.on .ic{stroke-width:2.2}
 .vbadge .ic{width:11px;height:11px;stroke:#fff;stroke-width:3.4}
 .cn .vbadge{width:15px;height:15px;border-radius:5px;margin-inline-end:5px}
 #me .vbadge{width:16px;height:16px;border-radius:5px}
+
+
+/* ---------- home: search, shortcuts, filters, favourites ---------- */
+.pfilters{display:none!important}
+.psearch{display:flex;gap:10px;align-items:center;margin:10px 0 10px}
+.psfield{flex:1;height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:16px;
+  background:#16142A;border:1px solid #39305D;box-shadow:inset 0 0 24px rgba(124,58,237,.10)}
+.psfield .ic{width:18px;height:18px;color:#A855F7}
+.psfield input{flex:1;height:100%;border:0;background:none;color:#F8FAFC;font:inherit;font-size:14px;outline:none;min-width:0}
+.psfield input::placeholder{color:#6F6A86}
+.psfield input::-webkit-search-cancel-button{display:none}
+.psfilt{width:48px;height:48px;border-radius:14px;border:1px solid #39305D;
+  background:linear-gradient(180deg,#1E1B36,#16142A);color:#C4B5FD;display:grid;place-items:center;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.psfilt:active{transform:scale(.95)}
+.pquick-row{display:flex;gap:8px;overflow-x:auto;padding:0 0 2px;scrollbar-width:none}
+.pquick-row::-webkit-scrollbar{display:none}
+.pquick{height:40px;padding:0 14px;border-radius:12px;border:1px solid #39305D;background:#16142A;color:#A9A3C0;
+  font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:transform .12s,background .18s}
+.pquick:active{transform:scale(.96)}
+.pquick.on{background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(124,58,237,.35)}
+.fchips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.fchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:10px;
+  border:1px solid rgba(139,92,246,.5);background:rgba(124,58,237,.16);color:#C4B5FD;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.fchip .ic{width:12px;height:12px;stroke-width:2.4}
+.gcard2{position:relative}
+.gfav{position:absolute;top:8px;inset-inline-start:8px;width:32px;height:32px;border-radius:10px;z-index:2;
+  border:1px solid rgba(57,48,93,.9);background:rgba(9,8,23,.55);color:#8E89A6;display:grid;place-items:center;cursor:pointer}
+.gfav .ic{width:15px;height:15px}
+.gfav.on{color:#F5B33C;border-color:rgba(245,179,60,.55);background:rgba(245,179,60,.14)}
+.gfav:active{transform:scale(.92)}
+.pempty2{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 18px;border-radius:18px;
+  border:1px dashed #39305D;background:rgba(22,20,42,.6);text-align:center}
+.pempty2 .ic{width:26px;height:26px;color:#7C3AED}
+.pempty2 b{font-size:15px;color:#F8FAFC}
+.pempty2 span{font-size:12.5px;color:#8E89A6;line-height:1.7}
+.pempty2 .btn{margin-top:8px}
+.fsheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end}
+.fscrim{position:absolute;inset:0;background:rgba(4,3,12,.62);backdrop-filter:blur(3px);opacity:0;transition:opacity .18s}
+.fsheet.on .fscrim{opacity:1}
+.fpanel{position:relative;width:100%;max-width:520px;margin:0 auto;background:#12101F;border:1px solid #39305D;border-bottom:0;
+  border-radius:22px 22px 0 0;padding:16px;transform:translateY(100%);transition:transform .2s cubic-bezier(.2,.8,.2,1);
+  box-shadow:0 -18px 40px rgba(0,0,0,.55)}
+.fsheet.on .fpanel{transform:none}
+.fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.fhead h3{font-size:16px;font-weight:800;margin:0;color:#F8FAFC}
+.fx{width:32px;height:32px;border-radius:10px;border:1px solid #39305D;background:#17142B;color:#C4B5FD;display:grid;place-items:center;cursor:pointer}
+.fx .ic{width:15px;height:15px}
+.fsec{margin-bottom:12px}
+.flab{display:block;font-size:12px;color:#8E89A6;margin-bottom:6px}
+.fopts{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.fopts::-webkit-scrollbar{display:none}
+.fopt{height:36px;padding:0 12px;border-radius:11px;border:1px solid #39305D;background:#17142B;color:#A9A3C0;
+  font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.fopt.on{background:linear-gradient(135deg,#7C3AED,#A855F7);color:#fff;border-color:transparent}
+.fact{display:flex;gap:10px;margin-top:14px}
+.fact .btn{height:48px;flex:1;border-radius:14px}
+@media (min-width:760px){
+  .psearch{max-width:560px}
+  .pgrid{grid-template-columns:repeat(3,1fr)}
+}
