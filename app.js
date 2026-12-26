@@ -41,6 +41,16 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ico = (n, c) => `<svg class="ic ${c || ''}"><use href="#i-${n}"/></svg>`;
 
+  /* avatars */
+  const AV = ['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10','a11','a12'];
+  let roomProfiles = {};
+  const initial = (n) => { const t = String(n || '؟').trim(); return t ? t.charAt(0) : '؟'; };
+  const ava = (who, cls) => {
+    const p = who || {};
+    const id = AV.indexOf(p.avatar) >= 0 ? p.avatar : 'a1';
+    return `<span class="av av-${id} ${cls || ''}">${esc(initial(p.display_name))}</span>`;
+  };
+
   async function ensureAuth() {
     let { data } = await sb.auth.getSession();
     if (!data.session) {
@@ -51,11 +61,73 @@
     uid = data.session.user.id;
     const p = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
     profile = p.data || null;
+    if (!profile) {
+      const nm = (localStorage.getItem('pl_name') || '').trim();
+      if (nm) {
+        const av = localStorage.getItem('pl_avatar') || 'a1';
+        const bi = localStorage.getItem('pl_bio') || '';
+        const r2 = await sb.rpc('set_profile_full', { p_name: nm, p_avatar: av, p_bio: bi });
+        if (!r2.error) {
+          const p2 = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+          profile = p2.data || { id: uid, display_name: nm, avatar: av, bio: bi };
+        }
+      }
+    }
+    if (profile) {
+      localStorage.setItem('pl_name', profile.display_name || '');
+      localStorage.setItem('pl_avatar', profile.avatar || 'a1');
+      localStorage.setItem('pl_bio', profile.bio || '');
+    }
     paintMe();
   }
   function paintMe() {
     const me = document.getElementById('me');
-    if (profile) { me.hidden = false; document.getElementById('meName').textContent = profile.display_name; }
+    if (profile) {
+      me.hidden = false;
+      document.getElementById('meName').textContent = profile.display_name;
+      const slot = document.getElementById('meAv');
+      if (slot) slot.innerHTML = ava(profile);
+    }
+    if (me && !me.dataset.bound) { me.dataset.bound = '1'; me.onclick = () => openProfile(); }
+  }
+
+  /* profile sheet */
+  function openProfile() {
+    if (!profile) return;
+    const cur = { display_name: profile.display_name || '', avatar: profile.avatar || 'a1', bio: profile.bio || '' };
+    const ov = document.createElement('div');
+    ov.className = 'psheet';
+    ov.innerHTML = `<div class="pc" role="dialog" aria-label="ملفي">
+      <div class="ph"><h3>ملفي</h3><button class="px" id="pclose" aria-label="إغلاق">×</button></div>
+      <div class="pavrow">${AV.map((a) => `<button class="avpick ${a === cur.avatar ? 'on' : ''}" data-a="${a}" aria-label="شكل ${a}">${ava({ avatar: a, display_name: cur.display_name })}</button>`).join('')}</div>
+      <label class="plab" for="pn">الاسم</label>
+      <input id="pn" maxlength="20" value="${esc(cur.display_name)}" autocomplete="off">
+      <label class="plab" for="pb">نبذة قصيرة</label>
+      <input id="pb" maxlength="60" value="${esc(cur.bio)}" placeholder="سطر واحد عنك" autocomplete="off">
+      <button class="btn pri" id="psave">${ico('check')}حفظ</button>
+    </div>`;
+    document.body.appendChild(ov);
+    let pick = cur.avatar;
+    const close = () => ov.remove();
+    ov.querySelector('#pclose').onclick = close;
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+    ov.querySelectorAll('.avpick').forEach((b) => b.onclick = () => {
+      pick = b.dataset.a;
+      ov.querySelectorAll('.avpick').forEach((x) => x.classList.toggle('on', x === b));
+    });
+    ov.querySelector('#psave').onclick = async () => {
+      const nm = ov.querySelector('#pn').value.trim();
+      const bi = ov.querySelector('#pb').value.trim();
+      if (nm.length < 1) return toast('اكتب اسماً بين حرف و20 حرفاً', true);
+      const { error } = await sb.rpc('set_profile_full', { p_name: nm, p_avatar: pick, p_bio: bi });
+      if (error) return toast(msg(error), true);
+      profile = { id: uid, display_name: nm, avatar: pick, bio: bi };
+      localStorage.setItem('pl_name', nm); localStorage.setItem('pl_avatar', pick); localStorage.setItem('pl_bio', bi);
+      roomProfiles[uid] = profile;
+      paintMe(); close();
+      if (room) { if (room.status === 'waiting') { room.host_name = nm; room.guest_name = nm; } renderRoom(); }
+      toast('تم حفظ ملفك');
+    };
   }
 
   function teardown() {
@@ -236,7 +308,12 @@
     app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">جارٍ فتح الغرفة...</p>';
     const { data, error } = await sb.rpc('join_room', { p_code: code });
     if (error) { toast(msg(error), true); location.hash = '#/'; return; }
-    room = data; renderRoom();
+    room = data;
+    const rp = await sb.rpc('room_players', { p_room: room.id });
+    roomProfiles = {};
+    if (rp.data) rp.data.forEach((x) => { roomProfiles[x.id] = x; });
+    if (profile) roomProfiles[uid] = profile;
+    renderRoom();
     channel = sb.channel('room-' + room.id)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rooms', filter: 'id=eq.' + room.id }, (p) => {
         if (p.new && p.new.version >= (room?room.version:-1)) { room = p.new; renderRoom(); }
@@ -280,7 +357,10 @@
   }
   function paintMsgs() {
     const l = chatBox.querySelector('.cmsgs');
-    l.innerHTML = msgs.length ? msgs.map((m) => `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cn">${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div>`).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
+    l.innerHTML = msgs.length ? msgs.map((m) => {
+      const who = roomProfiles[m.sender] || { display_name: m.sender_name, avatar: 'a1' };
+      return `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cav">${ava(who)}</span><div class="cbody"><span class="cn">${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div></div>`;
+    }).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
     l.scrollTop = l.scrollHeight;
   }
   function mountChat() {
@@ -1209,7 +1289,7 @@
     items[0].onclick = () => { if (location.hash && location.hash !== '#/') { location.hash = '#/'; } else { window.scrollTo({ top: 0, behavior: 'smooth' }); } setOn(0); };
     items[1].onclick = () => { const g = document.getElementById('pgrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); setOn(1); };
     items[2].onclick = () => { const j = document.getElementById('jc'); if (j) { j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); } setOn(2); };
-    items[3].onclick = () => { toast(profile ? ('تلعب باسم ' + profile.display_name) : 'لم تحدد اسمك بعد'); setOn(3); };
+    items[3].onclick = () => { setOn(3); if (profile) openProfile(); else toast('لم تحدد اسمك بعد'); };
   }
 
   /* ---------- Router ---------- */
