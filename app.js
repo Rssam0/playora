@@ -111,29 +111,43 @@
       };
       return;
     }
-    const liveCount = GAMES.filter((g) => g.live).length;
-    const feat = GAMES.find((g) => g.id === 'bs') || GAMES.filter((g) => g.live)[0];
     const catOf = (g) => CATS[g.id] || 'لوحية';
+    const liveCount = GAMES.filter((g) => g.live).length;
+    const featured = ['bs', 'bg', 'mathal'].map((id) => GAMES.find((g) => g.id === id)).filter(Boolean);
+    const card = (g, quick) => `
+      <div class="gcard2 ${g.live ? '' : 'soon'}" data-g="${g.id}" data-name="${g.name}" data-desc="${g.desc}" data-cat="${catOf(g)}">
+        <div class="gicon2">${ico(g.live ? g.icon : 'grid')}</div>
+        <div class="gname2">${g.name}</div>
+        <div class="gdesc2">${g.desc}</div>
+        <div class="gfoot">
+          ${g.live ? `<button class="play mk" data-g="${g.id}">العب الآن</button>` : '<span class="soon-tag">قريباً</span>'}
+          ${quick && g.live ? `<button class="play qm" data-g="${g.id}" style="margin-top:6px;background:var(--bg-secondary);border:1px solid var(--border);color:var(--primary-soft)">لعب سريع</button>` : ''}
+        </div>
+      </div>`;
+
     app.innerHTML = `
-      <section class="phero">
-        <span class="pkick">منصة ألعاب عربية</span>
-        <h1>العب مع صديق الآن</h1>
-        <p>أنشئ غرفة، أرسل رمزها، وابدأوا المباراة خلال ثوانٍ.</p>
+      <section class="hero2">
+        <div class="hero2-art" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" stroke="url(#pg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C3AED"/><stop offset="1" stop-color="#A855F7"/></linearGradient></defs>
+            <path d="M34 46h52a14 14 0 0113.6 17.4l-4.4 18A11 11 0 0184.6 90c-4 0-7.6-2.2-9.5-5.7L72 79H48l-3.1 5.3A11 11 0 0135.4 90a11 11 0 01-10.6-8.6l-4.4-18A14 14 0 0134 46z"/>
+            <path d="M44 62v12M38 68h12"/>
+            <circle cx="76" cy="64" r="2.6" fill="#A855F7" stroke="none"/>
+            <circle cx="84" cy="72" r="2.6" fill="#A855F7" stroke="none"/>
+            <circle cx="68" cy="72" r="2.6" fill="#A855F7" stroke="none"/>
+          </svg>
+        </div>
+        <div class="hero2-txt">
+          <h1>العب مع صديق الآن</h1>
+          <p>منصة ألعاب عربية سريعة لشخصين، دون تسجيل ودون تحميل.</p>
+          <button class="cta" id="browse">${ico('grid')}تصفح الألعاب</button>
+        </div>
       </section>
 
-      <div class="pfeat" data-name="${feat.name}" data-desc="${feat.desc}" data-cat="${catOf(feat)}">
-        <div class="pfeat-cover">
-          <span class="pinit">${feat.name.trim().charAt(0)}</span>
-          <span class="pglyph big">${ico(feat.icon)}</span>
-          <span class="ptag">اللعبة المميزة</span>
-        </div>
-        <div class="pfeat-body">
-          <span class="pfeat-name">${feat.name}</span>
-          <span class="pfeat-desc">${feat.desc}</span>
-          <button class="pfeat-cta mk" data-g="${feat.id}">${ico('bolt')}العب الآن</button>
-          <button class="pfeat-qm qm" data-g="${feat.id}">لعب سريع</button>
-        </div>
-      </div>
+      <section class="sec">
+        <div class="sec-head"><h2>ألعاب مميزة</h2><span class="count">اختيار المنصة</span></div>
+        <div class="frow">${featured.map((g) => card(g, true)).join('')}</div>
+      </section>
 
       <section class="pjoin">
         <div class="pjoin-t">لديك رمز غرفة؟</div>
@@ -143,34 +157,31 @@
         </div>
       </section>
 
-      <div class="pheadrow"><h2 class="phead">كل الألعاب</h2><span class="pcount">${liveCount} لعبة متاحة</span></div>
-      <div class="pgrid" id="pgrid">
-        ${GAMES.map((g) => `
-        <button class="pcard ${g.live ? 'mk' : 'off'}" ${g.live ? `data-g="${g.id}"` : 'disabled'} data-name="${g.name}" data-desc="${g.desc}" data-cat="${catOf(g)}">
-          <span class="pcover g-${g.id}">
-            <span class="pinit">${g.name.trim().charAt(0)}</span>
-            <span class="pglyph">${ico(g.live ? g.icon : 'grid')}</span>
-          </span>
-          <span class="pname">${g.name}</span>
-          <span class="pdesc">${g.desc}</span>
-          <span class="pstate ${g.live ? 'ok' : ''}">${g.live ? 'متاحة الآن' : 'قيد التطوير'}</span>
-        </button>`).join('')}
-      </div>
-      <p class="pempty" id="pEmpty" hidden>لا توجد لعبة تطابق بحثك.</p>
-      <button class="psolo" id="mthsolo">${ico('mathal')}أكمل المثل: العب وحدك</button>`;
+      <section class="sec" id="allgames">
+        <div class="sec-head"><h2>كل الألعاب</h2><span class="count">${liveCount} لعبة متاحة</span></div>
+        <div class="pgrid" id="pgrid">${GAMES.map((g) => card(g, false)).join('')}</div>
+        <p class="pempty" id="pEmpty" hidden>لا توجد لعبة تطابق بحثك.</p>
+        <button class="psolo" id="mthsolo">${ico('mathal')}أكمل المثل: العب وحدك</button>
+      </section>`;
 
-    app.querySelectorAll('.mk').forEach((b) => b.onclick = async () => {
+    app.querySelectorAll('.mk').forEach((b) => b.onclick = async (e) => {
+      if (e) e.stopPropagation();
       app.querySelectorAll('.mk').forEach((x) => x.disabled = true);
       const { data, error } = await sb.rpc('create_room', { p_game: b.dataset.g });
       if (error) { app.querySelectorAll('.mk').forEach((x) => x.disabled = false); return toast(msg(error), true); }
       location.hash = '#/room/' + data.code;
+    });
+    app.querySelectorAll('.gcard2').forEach((c) => c.onclick = () => {
+      const b = c.querySelector('.play.mk');
+      if (b && !b.disabled) b.click();
     });
     const sb1 = document.getElementById('mthsolo'); if (sb1) sb1.onclick = async () => {
       sb1.disabled = true; const { data, error } = await sb.rpc('mth_solo');
       if (error) { sb1.disabled = false; return toast(msg(error), true); }
       location.hash = '#/room/' + data.code;
     };
-    app.querySelectorAll('.qm').forEach((b) => b.onclick = async () => {
+    app.querySelectorAll('.qm').forEach((b) => b.onclick = async (e) => {
+      if (e) e.stopPropagation();
       app.querySelectorAll('.qm,.mk').forEach((x) => x.disabled = true);
       toast('جارٍ البحث عن خصم...');
       const { data, error } = await sb.rpc('quick_match', { p_game: b.dataset.g });
@@ -180,6 +191,8 @@
     const go = () => { const c = document.getElementById('jc').value.trim().toUpperCase(); if (c.length === 6) location.hash = '#/room/' + c; else toast('الرمز مكوّن من 6 خانات', true); };
     document.getElementById('jn').onclick = go;
     document.getElementById('jc').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    const br = document.getElementById('browse');
+    if (br) br.onclick = () => { const s = document.getElementById('allgames'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
     /* search + category filter */
     const q = document.getElementById('q');
@@ -193,12 +206,14 @@
     const apply = () => {
       const t = q && q.value ? q.value.trim() : '';
       let shown = 0;
-      app.querySelectorAll('.pcard').forEach((c) => {
+      app.querySelectorAll('.gcard2').forEach((c) => {
         const ok = match(c, t) && (activeCat === 'all' || c.dataset.cat === activeCat);
         c.hidden = !ok; if (ok) shown++;
       });
-      const f = app.querySelector('.pfeat');
-      if (f) f.hidden = !(match(f, t) && (activeCat === 'all' || f.dataset.cat === activeCat));
+      app.querySelectorAll('.frow .gcard2').forEach((f) => {
+        const ok = match(f, t) && (activeCat === 'all' || f.dataset.cat === activeCat);
+        f.hidden = !ok;
+      });
       const em = document.getElementById('pEmpty'); if (em) em.hidden = shown > 0;
     };
     if (q) { q.oninput = apply; if (q.value) apply(); }
