@@ -705,3 +705,10 @@ body{overflow-x:clip}
 .pbar-row{min-width:0}
 .pbar .me{max-width:38vw;overflow:hidden}
 .brand-txt{max-width:44vw}
+
+/* wide screens */
+@media (min-width:760px){
+  .psearch{max-width:100%}
+  .portalbar{max-width:620px;left:0;right:0;margin:0 auto;border-radius:20px 20px 0 0;border:1px solid var(--border);border-bottom:0}
+  .pquick-row{flex-wrap:wrap}
+}
