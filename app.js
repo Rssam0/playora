@@ -23,7 +23,11 @@
     must_capture: 'عليك الأكل، الأكل إجباري',
     must_continue: 'أكمل الأكل بنفس القطعة',
     bad_message: 'اكتب رسالة أولاً',
-    too_fast: 'أرسلت رسائل كثيرة، انتظر قليلاً'
+    too_fast: 'أرسلت رسائل كثيرة، انتظر قليلاً',
+    already_set: 'تم تسجيل إجابتك في هذه الجولة',
+    bad_phase: 'انتهى وقت هذه الجولة',
+    time_up: 'انتهى وقت هذه الجولة',
+    not_finished: 'المباراة لم تنتهِ بعد'
   };
   const msg = (e) => { const m = (e && e.message) || ''; return ERR[m] || 'حدث خطأ، حاول مرة أخرى'; };
   let msgs = [], chatBox = null, uid = null, profile = null, room = null, channel = null, poll = null, online = true;
@@ -226,6 +230,7 @@
   /* ---------- Room ---------- */
   async function viewRoom(code) {
     teardown();
+    mthPicked = null; mthTok = '';
     document.body.classList.add('inroom');
     if (!profile) { sessionStorage.setItem('pl_next', code); location.hash = '#/'; return; }
     app.innerHTML = '<p class="sub" style="text-align:center;padding:60px">جارٍ فتح الغرفة...</p>';
@@ -934,7 +939,7 @@
   }
 
   /* ---------- Complete the Sudanese proverb ---------- */
-  let mthTimer = null, mthBusy = 0, mthPicked = null;
+  let mthTimer = null, mthBusy = 0, mthPicked = null, mthTok = '';
   function mthLoop() {
     if (mthTimer) return;
     mthTimer = setInterval(async () => {
@@ -953,6 +958,8 @@
   function renderMth() {
     mthLoop();
     const r = room, host = r.host === uid, s = r.state, oppId = host ? r.guest : r.host, oppName = host ? r.guest_name : r.host_name;
+    const tok = String(s.round) + ':' + String(s.deadline || 0);
+    if (s.phase === 'ask' && tok !== mthTok) { mthTok = tok; mthPicked = null; }
     const solo = !!s.solo;
     const sc = (id) => (s.scores && s.scores[id]) || 0;
     const pl = (id, name, you) => `<div class="pl"><div class="mk score">${sc(id)}</div><div><div class="nm">${esc(name)}${you ? ' (أنت)' : ''}</div><div class="st">${s.phase === 'ask' && s.answered && s.answered[id] ? 'أجاب' : '&nbsp;'}</div></div></div>`;
@@ -977,6 +984,7 @@
     app.querySelectorAll('.mthopt').forEach((b) => b.onclick = async () => {
       if (s.phase !== 'ask' || s.answered[uid]) return; mthPicked = +b.dataset.i; app.querySelectorAll('.mthopt').forEach((x) => x.disabled = true); b.classList.add('sel');
       const { data, error } = await sb.rpc('mth_answer', { p_room: r.id, p_pick: mthPicked });
+      if (error && error.message === 'already_set') { mthPicked = null; const { data: fresh } = await sb.from('rooms').select('*').eq('id', r.id).maybeSingle(); if (fresh) { room = fresh; renderRoom(); } return; }
       if (error) { toast(msg(error), true); return renderRoom(); }
       if (data.version >= (room?room.version:-1)) { room = data; renderRoom(); }
     });
