@@ -408,7 +408,7 @@
       chipRow.querySelectorAll('.fchip').forEach((b) => b.onclick = () => { const k = b.dataset.x; if (k === 'q') { f.q = ''; const qi = document.getElementById('q'); if (qi) qi.value = ''; } else if (k === 'favOnly') f.favOnly = false; else f[k] = ''; saveF(); render(); });
     };
     const render = () => {
-      const list = GAMES.filter((g) => g.live && pass(g));
+      const list = GAMES.filter((g) => pass(g));
       const ordered = sortGames(list);
       grid.innerHTML = ordered.map((g) => card(g, false)).join('');
       const n = ordered.length;
