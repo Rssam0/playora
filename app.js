@@ -133,8 +133,10 @@
       <div class="ph"><h3>ملفي</h3><button class="px" id="pclose" aria-label="إغلاق">×</button></div>
       <div class="pphoto">
         <span class="pbig">${ava(profile, 'xl')}</span>
-        <button class="btn pri pchange" id="pchange">${ico('user')}تغيير الصورة</button>
-        <input type="file" id="pfile" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+        <div class="pbtns">
+          <button class="btn pri pchange" id="pgal">${ico('grid')}اختيار صورة من المعرض</button>
+        </div>
+        <input type="file" id="pfile" accept="image/jpeg,image/png,image/webp" hidden>
         <div class="phint">صورة مربعة، حتى 2 ميغابايت</div>
       </div>
       <div class="pavrow">${AV.map((a) => `<button class="avpick ${a === cur.avatar ? 'on' : ''}" data-a="${a}" aria-label="شكل ${a}">${ava({ avatar: a, display_name: cur.display_name })}</button>`).join('')}</div>
@@ -147,13 +149,13 @@
     document.body.appendChild(ov);
     let pick = cur.avatar;
     const close = () => ov.remove();
-    const fileInp = ov.querySelector('#pfile');
-    ov.querySelector('#pchange').onclick = () => fileInp.click();
-    fileInp.onchange = async () => {
-      const f = fileInp.files && fileInp.files[0];
+    const galInp = ov.querySelector('#pfile');
+    ov.querySelector('#pgal').onclick = () => galInp.click();
+    galInp.onchange = async () => {
+      const f = galInp.files && galInp.files[0];
       if (!f) return;
       toast('جارٍ رفع الصورة...');
-      await uploadPhoto(f, (url) => { const big = ov.querySelector('.pbig'); if (big) big.innerHTML = ava(profile, 'xl'); });
+      await uploadPhoto(f, () => { const big = ov.querySelector('.pbig'); if (big) big.innerHTML = ava(profile, 'xl'); });
     };
     ov.querySelector('#pclose').onclick = close;
     ov.onclick = (e) => { if (e.target === ov) close(); };

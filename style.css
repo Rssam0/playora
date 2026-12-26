@@ -514,3 +514,5 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .mute{width:44px;height:44px;border-radius:12px;border:1px solid var(--border,#39305D);background:var(--bg-secondary,#17142B);color:var(--primary-soft,#C4B5FD);display:grid;place-items:center;cursor:pointer;margin-inline-end:8px}
 .mute .ic{width:20px;height:20px}
 .mute:active{transform:scale(.96)}
+.pbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pbtns .btn{min-height:42px;border-radius:12px;padding:0 14px;font-size:13px}

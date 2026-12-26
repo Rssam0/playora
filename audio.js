@@ -159,6 +159,64 @@
     if (ctx.state === 'suspended') ctx.resume();
   }
 
+
+  /* ---- original vocal-only tracks (our own renders, no instruments) ---- */
+  const TRACKS = { home: 'playora-home.mp3', room: 'playora-room.mp3', end: 'playora-end.mp3' };
+  let el = null, curTrack = '', customUrl = null;
+
+  function db() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('playora', 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore('audio'); };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function storeCustom(file) {
+    const d = await db();
+    await new Promise((res, rej) => {
+      const tx = d.transaction('audio', 'readwrite');
+      tx.objectStore('audio').put(file, 'custom');
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function loadCustom() {
+    try {
+      const d = await db();
+      return await new Promise((res, rej) => {
+        const tx = d.transaction('audio', 'readonly');
+        const q = tx.objectStore('audio').get('custom');
+        q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error);
+      });
+    } catch (e) { return null; }
+  }
+
+  function stopTrack() {
+    if (!el) return;
+    try { el.pause(); } catch (e) {}
+    el = null; curTrack = '';
+  }
+  function playTrack(name) {
+    if (prefs.muted || !prefs.ambience) return;
+    if (curTrack === name && el) return;
+    stopTrack();
+    const src = customUrl || TRACKS[name];
+    if (!src) return;
+    el = new Audio(src);
+    el.loop = true;
+    el.volume = 0;
+    el.play().then(() => {
+      curTrack = name;
+      const t = performance.now();
+      const fade = () => {
+        const k = Math.min(1, (performance.now() - t) / 2500);
+        if (el) el.volume = prefs.music * k;
+        if (k < 1) requestAnimationFrame(fade);
+      };
+      fade();
+    }).catch(() => { el = null; });
+  }
+
   const api = {
     unlock: unlock,
     sfx: sfx,
@@ -170,18 +228,36 @@
       if (ctx.state === 'suspended') ctx.resume();
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.linearRampToValueAtTime(prefs.muted ? 0 : 1, ctx.currentTime + 0.12);
-      if (!prefs.muted && prefs.ambience && !pad) startPad();
-      if (prefs.muted || !prefs.ambience) stopPad();
+      if (!prefs.muted && prefs.ambience) playTrack(curTrack || 'home');
+      if (prefs.muted || !prefs.ambience) { stopPad(); stopTrack(); }
       return prefs.muted;
     },
     setMusic: function (v) { prefs.music = Math.max(0, Math.min(1, v)); save(); if (musicGain) musicGain.gain.value = prefs.music; },
     setAmbience: function (on) {
       prefs.ambience = !!on; save();
       if (!ensure()) return prefs.ambience;
-      if (prefs.ambience && !prefs.muted) { if (ctx.state === 'suspended') ctx.resume(); startPad(); } else stopPad();
+      if (prefs.ambience && !prefs.muted) { if (ctx.state === 'suspended') ctx.resume(); playTrack(curTrack || 'home'); } else { stopPad(); stopTrack(); }
       return prefs.ambience;
     },
     isAmbience: () => !!prefs.ambience,
+    track: function (name) { if (!prefs.ambience || prefs.muted) return; playTrack(name); },
+    stopTrack: stopTrack,
+    setCustom: async function (file) {
+      if (!file) return false;
+      await storeCustom(file);
+      if (customUrl) URL.revokeObjectURL(customUrl);
+      customUrl = URL.createObjectURL(file);
+      prefs.custom = true; save();
+      stopTrack(); playTrack('home');
+      return true;
+    },
+    clearCustom: async function () {
+      try { const d = await db(); await new Promise((res) => { const tx = d.transaction('audio', 'readwrite'); tx.objectStore('audio').delete('custom'); tx.oncomplete = res; tx.onerror = res; }); } catch (e) {}
+      if (customUrl) URL.revokeObjectURL(customUrl);
+      customUrl = null; prefs.custom = false; save(); stopTrack();
+    },
+    hasCustom: () => !!customUrl,
+    restoreCustom: async function () { const f = await loadCustom(); if (f) { customUrl = URL.createObjectURL(f); return true; } return false; },
     setSfx: function (v) { prefs.sfx = Math.max(0, Math.min(1, v)); save(); if (sfxGain) sfxGain.gain.value = prefs.sfx; },
     prefs: prefs
   };
