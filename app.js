@@ -44,6 +44,7 @@
   /* avatars */
   const AV = ['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10','a11','a12'];
   let roomProfiles = {};
+  const ver = (who) => (who && who.verified) ? '<span class="vbadge" title="موثّق"><svg class="ic"><use href="#i-check"/></svg></span>' : '';
   const initial = (n) => { const t = String(n || '؟').trim(); return t ? t.charAt(0) : '؟'; };
   const ava = (who, cls) => {
     const p = who || {};
@@ -116,7 +117,7 @@
     const me = document.getElementById('me');
     if (profile) {
       me.hidden = false;
-      document.getElementById('meName').textContent = profile.display_name;
+      document.getElementById('meName').innerHTML = esc(profile.display_name) + ver(profile);
       const slot = document.getElementById('meAv');
       if (slot) slot.innerHTML = ava(profile);
     }
@@ -368,7 +369,7 @@
         <span class="pbig">${ava(profile, 'xl')}</span>
         <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('grid')}</button>
       </div>
-      <h1 class="pfname">${esc(profile.display_name)}<span class="pfver">${ico('check')}</span></h1>
+      <h1 class="pfname">${esc(profile.display_name)}${profile.verified ? '<span class="pfver">' + ico('check') + '</span>' : ''}</h1>
       <div class="pfcode">${playerCode()}</div>
       <div class="pfbio">${profile.bio ? esc(profile.bio) : 'أضف سطراً عنك'}</div>
       <div class="pfstats">
@@ -476,7 +477,7 @@
     const l = chatBox.querySelector('.cmsgs');
     l.innerHTML = msgs.length ? msgs.map((m) => {
       const who = roomProfiles[m.sender] || { display_name: m.sender_name, avatar: 'a1' };
-      return `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cav">${ava(who)}</span><div class="cbody"><span class="cn">${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div></div>`;
+      return `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cav">${ava(who)}</span><div class="cbody"><span class="cn">${esc(m.sender_name)}${ver(who)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div></div>`;
     }).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
     l.scrollTop = l.scrollHeight;
   }
