@@ -216,7 +216,7 @@
   };
   function viewHome() {
     teardown();
-    document.body.classList.remove('inroom');
+    document.body.classList.remove('inroom', 'pfscreen');
     if (!profile) {
       app.innerHTML = `
         <section class="hero"><h1>أهلاً بك في بلايورا</h1>
@@ -354,50 +354,77 @@
   const playerCode = () => '#' + String(uid || '').replace(/-/g, '').slice(0, 6).toUpperCase();
   async function viewProfile() {
     teardown();
-    document.body.classList.add('inroom');
+    document.body.classList.add('pfscreen');
     if (!profile) { location.hash = '#/'; return; }
     let st = { games: 0, wins: 0, points: 0, rank: 1 };
     try { const r = await sb.rpc('player_stats'); if (r.data) st = r.data; } catch (e) {}
     const A = window.PlayoraAudio;
+    const folk = (A && A.folk) || [];
+    const chosen = (A && A.getTrack && A.getTrack()) || '';
+    const ours = [
+      { id: 'home', t: 'مقطوعة بلايورا — الرئيسية', m: 'غناء مركّب من صنعنا، بلا آلات' },
+      { id: 'room', t: 'مقطوعة بلايورا — الغرفة', m: 'غناء مركّب من صنعنا، بلا آلات' },
+      { id: 'end', t: 'مقطوعة بلايورا — النهاية', m: 'غناء مركّب من صنعنا، بلا آلات' }
+    ];
+    const trackRow = (x) => `<div class="pftrack ${chosen === x.id ? 'on' : ''}">
+        <button class="pfplay" data-p="${x.id}" aria-label="استماع">${ico('play')}</button>
+        <div class="pftmeta"><b>${esc(x.t)}</b><span>${esc(x.m)}${x.a ? ' · <a href="' + x.a + '" target="_blank" rel="noopener">المصدر والترخيص</a>' : ''}</span></div>
+        <button class="pfuse" data-t="${x.id}">${chosen === x.id ? 'مختارة' : 'اختيار'}</button>
+      </div>`;
     app.innerHTML = `<section class="pfpage">
+      <div class="pfdeco" aria-hidden="true">
+        <span class="pfglow"></span>
+        <svg class="pfwm crown" viewBox="0 0 120 100"><path d="M8 34l20 14 12-26 12 26 20-14-8 44H16z"/><rect x="14" y="82" width="60" height="8" rx="4"/></svg>
+        <svg class="pfwm pad1" viewBox="0 0 24 24"><use href="#i-man"/></svg>
+        <svg class="pfwm pad2" viewBox="0 0 24 24"><use href="#i-man"/></svg>
+        <svg class="pfwm dia" viewBox="0 0 24 24"><path d="M12 3l7 7-7 11-7-11z"/></svg>
+        <span class="pfwm dot"></span>
+      </div>
       <div class="pftop">
-        <button class="pback" id="pback" aria-label="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+        <button class="pback" id="pback" aria-label="رجوع">${ico('back')}</button>
         <h2>ملفي الشخصي</h2>
-        <span class="pftop-sp"></span>
+        <span class="pfchip" title="ملف مكتمل" aria-hidden="true">${ico('shield')}</span>
       </div>
-      <div class="pfava">
-        <span class="pbig">${ava(profile, 'xl')}</span>
-        <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('grid')}</button>
+      <div class="pfhero">
+        <div class="pfring">
+          ${ava(profile, 'xl')}
+          <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('cam')}</button>
+        </div>
+        <h1 class="pfname">${esc(profile.display_name)}${profile.verified ? '<span class="pfver" title="موثّق">' + ico('check') + '</span>' : ''}</h1>
+        <div class="pfcode">${playerCode()}</div>
+        <div class="pfbio">${profile.bio ? esc(profile.bio) : 'لاعب في بلايورا'}<span class="pfbioic">${ico('man')}</span></div>
       </div>
-      <h1 class="pfname">${esc(profile.display_name)}${profile.verified ? '<span class="pfver">' + ico('check') + '</span>' : ''}</h1>
-      <div class="pfcode">${playerCode()}</div>
-      <div class="pfbio">${profile.bio ? esc(profile.bio) : 'أضف سطراً عنك'}</div>
       <div class="pfstats">
-        <div class="pfstat"><div class="v">${st.points}</div><div class="l">النقاط</div></div>
-        <div class="pfstat"><div class="v">${st.games}</div><div class="l">عدد الألعاب</div></div>
-        <div class="pfstat"><div class="v">${st.rank}</div><div class="l">الترتيب</div></div>
+        <div class="pfstat gold"><span class="i">${ico('cup')}</span><div class="v">${st.points}</div><div class="l">النقاط</div></div>
+        <div class="pfstat"><span class="i">${ico('star')}</span><div class="v">${st.games}</div><div class="l">عدد الألعاب</div></div>
+        <div class="pfstat"><span class="i">${ico('rank')}</span><div class="v">${st.rank}</div><div class="l">الترتيب</div></div>
       </div>
-      <button class="pfprimary" id="pedit">${ico('user')}تعديل الملف الشخصي</button>
-      <h3 class="pfh">معلوماتي</h3>
+      <button class="pfprimary" id="pedit">${ico('pen')}تعديل الملف الشخصي</button>
+      <h3 class="pfh">${ico('info')}معلوماتي</h3>
       <div class="pfrows">
-        <div class="pfrow"><span>رمز اللاعب</span><b>${playerCode()}</b></div>
-        <div class="pfrow"><span>الصورة الشخصية</span><b>${profile.photo ? 'صورة من المعرض' : 'حرف الاسم'}</b></div>
-        <div class="pfrow"><span>الاسم المستعار</span><b>${esc(profile.display_name)}</b></div>
+        <div class="pfrow"><span class="lb">${ico('man')}رمز اللاعب</span><b>${playerCode()}</b></div>
+        <div class="pfrow"><span class="lb">${ico('img')}الصورة الشخصية</span><button class="pfpill" id="pchange2">تعديل</button></div>
+        <div class="pfrow"><span class="lb">${ico('user')}الاسم المستعار</span><b>${esc(profile.display_name)}</b></div>
       </div>
-      <div class="pfprivacy">${ico('lock')}سيظهر ملفك الشخصي لخصومك في المباريات والغرف.</div>
-      <h3 class="pfh">الصوت</h3>
+      <div class="pfprivacy">${ico('lock')}<span>سيظهر ملفك الشخصي لخصومك في المباريات والغرف.</span></div>
+      <h3 class="pfh">${ico('sound')}الصوت</h3>
       <div class="pfrows">
-        <div class="pfrow"><span>الصوت</span><button class="pfsw ${A && !A.isMuted() ? 'on' : ''}" id="amute">${A && !A.isMuted() ? 'مفعّل' : 'مكتوم'}</button></div>
-        <div class="pfrow"><span>خلفية صوتية</span><button class="pfsw ${A && A.isAmbience() ? 'on' : ''}" id="aamb">${A && A.isAmbience() ? 'مفعّلة' : 'متوقفة'}</button></div>
-        <div class="pfrow"><span>ملف صوتي من هاتفك</span><button class="pfsw" id="afile">اختيار ملف</button></div>
+        <div class="pfrow"><span class="lb">${ico('mute')}الصوت</span><button class="pfsw ${A && !A.isMuted() ? 'on' : ''}" id="amute">${A && !A.isMuted() ? 'مفعّل' : 'مكتوم'}</button></div>
+        <div class="pfrow"><span class="lb">${ico('sound')}خلفية صوتية</span><button class="pfsw ${A && A.isAmbience() ? 'on' : ''}" id="aamb">${A && A.isAmbience() ? 'مفعّلة' : 'متوقفة'}</button></div>
+        <div class="pfrow"><span class="lb">${ico('img')}ملف صوتي من هاتفك</span><button class="pfsw" id="afile">اختيار ملف</button></div>
       </div>
+      <h3 class="pfh">${ico('play')}المقطوعة التي تسمعها</h3>
+      <div class="pftracks">${ours.map(trackRow).join('')}${folk.map(trackRow).join('')}</div>
+      <div class="pfcredit">كل الأصوات بشرية أو من صنعنا، بلا موسيقى ولا آلات. الملف الذي تختاره من هاتفك يبقى في هاتفك ولا يُرفع.</div>
       <input type="file" id="acustom" accept="audio/*" hidden>
-      <div class="pfcredit">الأصوات من صنعنا، بلا موسيقى ولا إيقاع. الملف الذي تختاره يبقى في هاتفك ولا يُرفع.</div>
     </section>`;
 
+    const navBar = document.getElementById('portalbar');
+    if (navBar) [...navBar.querySelectorAll('.pbi')].forEach((x, i) => x.classList.toggle('on', i === 3));
     document.getElementById('pback').onclick = () => { location.hash = '#/'; };
     document.getElementById('pedit').onclick = () => openEdit();
     document.getElementById('pchange').onclick = () => openEdit();
+    document.getElementById('pchange2').onclick = () => openEdit();
     const A2 = window.PlayoraAudio;
     const mt = document.getElementById('amute');
     if (mt) mt.onclick = () => { if (!A2) return; const m = A2.toggleMute(); mt.textContent = m ? 'مكتوم' : 'مفعّل'; mt.classList.toggle('on', !m); };
@@ -415,6 +442,18 @@
         toast(ok ? 'تم اختيار ملفك، وشغّله من خلفية الصوت' : 'تعذر قراءة الملف', !ok);
       };
     }
+    document.querySelectorAll('.pfplay').forEach((b) => b.onclick = () => {
+      if (!A2) return;
+      const r = A2.preview(b.dataset.p);
+      if (r === 'muted') toast('الصوت مكتوم، شغّل الصوت أولاً');
+      else if (!r) toast('تعذر التشغيل', true);
+    });
+    document.querySelectorAll('.pfuse').forEach((b) => b.onclick = () => {
+      if (!A2) return;
+      A2.setTrack(b.dataset.t);
+      viewProfile();
+      toast('تم اختيار المقطوعة');
+    });
   }
 
   /* ---------- Room ---------- */

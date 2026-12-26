@@ -2,7 +2,7 @@
    Nothing plays until the player interacts; preferences live in localStorage. */
 (function () {
   const KEY = 'pl_audio';
-  const prefs = Object.assign({ muted: true, music: 0, sfx: 0.65, ambience: false }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+  const prefs = Object.assign({ muted: true, music: 0, sfx: 0.65, ambience: false, track: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   let ctx = null, master = null, musicGain = null, sfxGain = null, pad = null, started = false;
   const DB = { correct: -12, wrong: -16, countdown: -22, start: -12, end: -14, button: -26, notification: -20, join: -18, leave: -18 };
   const lin = (db) => Math.pow(10, db / 20);
@@ -162,6 +162,20 @@
 
   /* ---- original vocal-only tracks (our own renders, no instruments) ---- */
   const TRACKS = { home: 'playora-home.mp3', room: 'playora-room.mp3', end: 'playora-end.mp3' };
+
+  /* human voices recorded by others, free licences, credits shown in the profile screen */
+  const FOLK = [
+    { id: 'shenandoah', file: 'playora-folk-shenandoah.mp3',
+      t: 'Shenandoah — أغنية شعبية أمريكية', m: 'غناء Singing Sergeants, US Air Force Band 2017 · ملكية عامة · 2:12',
+      a: 'https://commons.wikimedia.org/wiki/File:Shenandoah.ogg' },
+    { id: 'yale', file: 'playora-folk-yale.mp3',
+      t: 'Bright College Years — Yale Whiffenpoofs', m: 'غناء 2006 Yale Whiffenpoofs · CC BY 3.0 · 1:44',
+      a: 'https://commons.wikimedia.org/wiki/File:Bright_College_Years.ogg' },
+    { id: 'twinkle', file: 'playora-folk-twinkle.mp3',
+      t: 'Twinkle Twinkle Little Star', m: 'غناء Dcoetzee 2012 · CC0 1.0 · 2:06',
+      a: 'https://commons.wikimedia.org/wiki/File:Twinkle_Twinkle_Little_Star_-_sung_with_full_lyrics.ogg' }
+  ];
+  const folkFile = (id) => { const f = FOLK.filter((x) => x.id === id)[0]; return f ? f.file : ''; };
   let el = null, curTrack = '', customUrl = null;
 
   function db() {
@@ -200,7 +214,7 @@
     if (prefs.muted || !prefs.ambience) return;
     if (curTrack === name && el) return;
     stopTrack();
-    const src = customUrl || TRACKS[name];
+    const src = customUrl || TRACKS[name] || folkFile(name);
     if (!src) return;
     el = new Audio(src);
     el.loop = true;
@@ -217,7 +231,34 @@
     }).catch(() => { el = null; });
   }
 
+  /* one-shot listen, never loops, obeys the mute switch */
+  let pvEl = null;
+  function stopPreview() { if (pvEl) { try { pvEl.pause(); } catch (e) {} pvEl = null; } }
+  function preview(id) {
+    if (!ensure()) return false;
+    if (prefs.muted) return 'muted';
+    if (ctx.state === 'suspended') ctx.resume();
+    stopPreview();
+    const src = TRACKS[id] || folkFile(id) || (id === 'custom' ? customUrl : '');
+    if (!src) return false;
+    pvEl = new Audio(src);
+    pvEl.loop = false;
+    try { const node = ctx.createMediaElementSource(pvEl); node.connect(master); } catch (e) { pvEl.volume = prefs.music; }
+    pvEl.onended = () => { pvEl = null; };
+    pvEl.play().catch(() => { pvEl = null; });
+    return true;
+  }
+
   const api = {
+    folk: FOLK,
+    preview: preview,
+    stopPreview: stopPreview,
+    getTrack: () => prefs.track || '',
+    setTrack: function (id) {
+      prefs.track = id || ''; save();
+      if (prefs.ambience && !prefs.muted) { stopTrack(); playTrack(prefs.track || 'home'); }
+      return prefs.track;
+    },
     unlock: unlock,
     sfx: sfx,
     isMuted: () => prefs.muted,
@@ -240,7 +281,7 @@
       return prefs.ambience;
     },
     isAmbience: () => !!prefs.ambience,
-    track: function (name) { if (!prefs.ambience || prefs.muted) return; playTrack(name); },
+    track: function (name) { if (!prefs.ambience || prefs.muted) return; playTrack(prefs.track || name); },
     stopTrack: stopTrack,
     setCustom: async function (file) {
       if (!file) return false;
