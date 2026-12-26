@@ -464,3 +464,7 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* chat message time */
+.ct{align-self:flex-end;font-size:10.5px;line-height:1.4;color:var(--text-muted,#8b93a7);font-variant-numeric:tabular-nums;margin-top:1px}
+.cm.mine .ct{color:rgba(196,181,253,.75)}

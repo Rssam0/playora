@@ -264,9 +264,23 @@
     msgs.push(m); msgs.sort((a, b) => a.id - b.id);
     if (chatBox) paintMsgs();
   }
+  function fmtTime(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const n = new Date();
+    const sameDay = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+    try {
+      const t = new Intl.DateTimeFormat('ar', { hour: '2-digit', minute: '2-digit' }).format(d);
+      if (sameDay) return t;
+      return new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'short' }).format(d) + ' · ' + t;
+    } catch (e) {
+      const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return sameDay ? hm : (d.getDate() + '/' + (d.getMonth() + 1) + ' ' + hm);
+    }
+  }
   function paintMsgs() {
     const l = chatBox.querySelector('.cmsgs');
-    l.innerHTML = msgs.length ? msgs.map((m) => `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cn">${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span></div>`).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
+    l.innerHTML = msgs.length ? msgs.map((m) => `<div class="cm ${m.sender === uid ? 'mine' : ''}"><span class="cn">${esc(m.sender_name)}</span><span class="cb">${esc(m.body)}</span><time class="ct" dir="auto" datetime="${esc(m.created_at || '')}">${esc(fmtTime(m.created_at))}</time></div>`).join('') : '<div class="cempty">لا توجد رسائل بعد</div>';
     l.scrollTop = l.scrollHeight;
   }
   function mountChat() {
