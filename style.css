@@ -518,7 +518,7 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .pbtns .btn{min-height:42px;border-radius:12px;padding:0 14px;font-size:13px}
 /* full profile screen */
 .pfpage{position:relative;display:flex;flex-direction:column;gap:24px;padding-bottom:8px}
-.pfpage>*:not(.pfdeco){position:relative;z-index:1}
+.pfpage>*:not(.pfdeco):not(.pfvign){position:relative;z-index:1}
 .pfdeco{position:absolute;inset:-18px -16px auto;height:430px;pointer-events:none;overflow:hidden;z-index:0}
 .pfglow{position:absolute;top:24px;inset-inline:0;height:320px;border-radius:50%;
   background:radial-gradient(circle at 50% 42%,rgba(124,58,237,.55),rgba(109,40,217,.22) 42%,rgba(76,29,149,0) 70%);
@@ -632,7 +632,7 @@ body.pfscreen main.wrap{padding-top:10px;padding-bottom:104px}
 body.pfscreen .pbar{display:none}
 body.pfscreen .pbi.on{background:linear-gradient(180deg,rgba(124,58,237,.34),rgba(124,58,237,.16));color:#C4B5FD}
 body.pfscreen .pbi.on .ic{stroke-width:2.2}
-.vbadge{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,#7C3AED,#A855F7);vertical-align:-2px;margin-inline-start:4px;box-shadow:0 0 0 1px rgba(9,8,23,.9)}
-.vbadge .ic{width:10px;height:10px;stroke:#fff;stroke-width:3}
-.cn .vbadge{width:13px;height:13px;margin-inline-start:3px}
-#me .vbadge{width:14px;height:14px}
+.vbadge{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:6px;background:linear-gradient(135deg,#8B5CF6,#6D28D9);vertical-align:-2px;margin-inline-start:6px;box-shadow:0 2px 8px rgba(109,40,217,.45)}
+.vbadge .ic{width:11px;height:11px;stroke:#fff;stroke-width:3.4}
+.cn .vbadge{width:15px;height:15px;border-radius:5px;margin-inline-start:5px}
+#me .vbadge{width:16px;height:16px;border-radius:5px}
