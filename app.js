@@ -203,7 +203,6 @@
     { id: 'xo', name: 'إكس أو', desc: 'مواجهة سريعة بين لاعبين', live: true, icon: 'x', type: 'استراتيجية', players: [2], dur: 3, en: 'xo tic tac toe' },
     { id: 'abj', name: 'حيوان نبات جماد', desc: 'تحدي الحروف والسرعة', live: true, icon: 'abj', type: 'كلمات', players: [2], dur: 5, en: 'scattergories names animals things letters' },
     { id: 'c4', name: 'أربعة على التوالي', desc: 'استراتيجية وتخطيط', live: true, icon: 'c4', type: 'استراتيجية', players: [2], dur: 6, en: 'connect four 4 in a row' },
-    { id: 'ships', name: 'معركة السفن', desc: 'تخمين واستراتيجية' },
     { id: 'sos', name: 'إس أو إس', desc: 'كوّن الكلمة وسجّل النقاط', live: true, icon: 'sos', type: 'كلمات', players: [2], dur: 6, en: 'sos word grid' },
     { id: 'nim', name: 'لعبة نيم', desc: 'خذ آخر قطعة لتفوز', live: true, icon: 'nim', type: 'ألغاز', players: [2], dur: 4, en: 'nim matchsticks' },
     { id: 'dots', name: 'المربعات والنقاط', desc: 'أغلق المربعات واكسب دوراً إضافياً', live: true, icon: 'dots', type: 'استراتيجية', players: [2], dur: 8, en: 'dots and boxes squares' },
@@ -219,14 +218,14 @@
     { id: 'chk', name: 'الداما', desc: 'القفز الإجباري والملوك', live: true, icon: 'chk', type: 'استراتيجية', players: [2], dur: 10, en: 'checkers draughts' },
     { id: 'rps', name: 'حجر ورقة مقص', desc: 'جولات سريعة', live: true, icon: 'rock', type: 'أخرى', players: [2], dur: 2, en: 'rock paper scissors' }
   ];
-  const TYPES = ['ألغاز', 'استراتيجية', 'كلمات', 'جماعية', 'أخرى'];
+  const TYPES = ['ألغاز', 'استراتيجية', 'كلمات', 'أخرى'];
   const DUR = (m) => (m <= 4 ? 'سريعة' : m <= 8 ? 'متوسطة' : 'طويلة');
 
   /* PORTAL_V2 categories */
   const CATS = {
     xo: 'سرعة', abj: 'كلمات', c4: 'ذكاء', sos: 'كلمات', nim: 'ذكاء', dots: 'ذكاء',
     oth: 'لوحية', man: 'لوحية', mm: 'ذكاء', wch: 'كلمات', hl: 'سرعة', gw: 'ذكاء',
-    bs: 'لوحية', bg: 'لوحية', mathal: 'كلمات', chk: 'لوحية', rps: 'سرعة', ships: 'لوحية'
+    bs: 'لوحية', bg: 'لوحية', mathal: 'كلمات', chk: 'لوحية', rps: 'سرعة'
   };
   function viewHome() {
     teardown();
@@ -553,7 +552,7 @@
       { id: 'end', t: 'مقطوعة بلايورا — النهاية', m: 'غناء مركب من صنعنا، بلا آلات' }
     ];
     const trackRow = (x) => `<div class="track ${chosen === x.id ? 'on' : ''}">
-        <button class="tp" data-p="${x.id}" aria-label="استماع">${ico('play')}</button>
+        <button class="tp" data-p="${x.id}" aria-label="استماع"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
         <div class="tm"><b>${esc(x.t)}</b><span>${esc(x.m)}${x.a ? ' · <a href="' + x.a + '" target="_blank" rel="noopener">المصدر والترخيص</a>' : ''}</span></div>
         <button class="tu" data-t="${x.id}">${chosen === x.id ? 'مختارة' : 'اختيار'}</button>
       </div>`;
@@ -1605,8 +1604,19 @@
       if (nm) { nm.scrollIntoView({ behavior: 'smooth', block: 'center' }); nm.focus(); }
       toast('اكتب اسمك أولاً');
     };
-    items[1].onclick = () => { const g = document.getElementById('pgrid'); if (g) { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); setOn(1); } else needName(); };
-    items[2].onclick = () => { const j = document.getElementById('jc'); if (j) { j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); setOn(2); } else needName(); };
+    /* the two shortcuts live on the home screen: from anywhere else go home first, then act */
+    const homeThen = (k, go) => {
+      if (!profile) return needName();
+      const atHome = !location.hash || location.hash === '#/';
+      if (!atHome) {
+        location.hash = '#/';
+        setTimeout(() => { if (go()) setOn(k); }, 260);
+      } else if (go()) {
+        setOn(k);
+      }
+    };
+    items[1].onclick = () => homeThen(1, () => { const g = document.getElementById('pgrid'); if (!g) return false; g.scrollIntoView({ behavior: 'smooth', block: 'start' }); return true; });
+    items[2].onclick = () => homeThen(2, () => { const j = document.getElementById('jc'); if (!j) return false; j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); return true; });
     items[3].onclick = () => { if (profile) { setOn(3); location.hash = '#/me'; } else needName(); };
   }
 
@@ -1646,6 +1656,8 @@
     const next = sessionStorage.getItem('pl_next');
     if (next && profile) { sessionStorage.removeItem('pl_next'); location.hash = '#/room/' + next; return; }
     viewHome();
+    const nb = document.getElementById('portalbar');
+    if (nb) [...nb.querySelectorAll('.pbi')].forEach((x, i) => x.classList.toggle('on', i === 0));
   }
   app.innerHTML = '<div class="loading"><span class="spin"></span><p>جارٍ التحميل...</p></div>';
   bindPortalBar();
