@@ -569,9 +569,8 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .pfedit .ic{width:18px;height:18px;stroke:#fff;stroke-width:2}
 
 .pfname{font-size:24px;font-weight:700;text-align:center;margin:14px 0 0;display:flex;align-items:center;justify-content:center;gap:9px;color:#F8FAFC}
-.pfver{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;
-  background:linear-gradient(150deg,#9646FA,#4A1A92);box-shadow:0 0 10px rgba(139,92,246,.55)}
-.pfver .ic{width:12px;height:12px;stroke:#fff;stroke-width:2.8}
+.pfname .vbadge{width:20px;height:20px;margin-inline-end:9px}
+
 .pfcode{text-align:center;font-size:14px;color:#A78BFA;letter-spacing:1.5px;margin-top:4px;direction:ltr}
 .pfbio{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#B7B1CC;margin-top:6px;text-align:center}
 .pfbioic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(124,58,237,.25);color:#C4B5FD}
@@ -632,10 +631,11 @@ body.pfscreen main.wrap{padding-top:10px;padding-bottom:104px}
 body.pfscreen .pbar{display:none}
 body.pfscreen .pbi.on{background:linear-gradient(180deg,rgba(124,58,237,.34),rgba(124,58,237,.16));color:#C4B5FD}
 body.pfscreen .pbi.on .ic{stroke-width:2.2}
-.vbadge{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:6px;background:linear-gradient(135deg,#8B5CF6,#6D28D9);vertical-align:-2px;margin-inline-end:6px;box-shadow:0 2px 8px rgba(109,40,217,.45)}
-.vbadge .ic{width:11px;height:11px;stroke:#fff;stroke-width:3.4}
-.cn .vbadge{width:15px;height:15px;border-radius:5px;margin-inline-end:5px}
-#me .vbadge{width:16px;height:16px;border-radius:5px}
+.vbadge{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;vertical-align:-3px;margin-inline-end:6px;filter:drop-shadow(0 2px 6px rgba(109,40,217,.5))}
+.vbadge svg{width:100%;height:100%;display:block}
+
+.cn .vbadge{width:15px;height:15px;margin-inline-end:5px}
+#me .vbadge{width:16px;height:16px}
 
 
 /* ---------- home: search, shortcuts, filters, favourites ---------- */

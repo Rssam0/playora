@@ -44,7 +44,8 @@
   /* avatars */
   const AV = ['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10','a11','a12'];
   let roomProfiles = {};
-  const ver = (who) => (who && who.verified) ? '<span class="vbadge" title="موثّق"><svg class="ic"><use href="#i-check"/></svg></span>' : '';
+  const SEAL = 'M19.58,15.14 Q19.92,19.92 15.14,19.58 Q12.00,23.20 8.86,19.58 Q4.08,19.92 4.42,15.14 Q0.80,12.00 4.42,8.86 Q4.08,4.08 8.86,4.42 Q12.00,0.80 15.14,4.42 Q19.92,4.08 19.58,8.86 Q23.20,12.00 19.58,15.14Z';
+  const ver = (who) => (who && who.verified) ? '<span class="vbadge" title="موثّق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SEAL + '" fill="url(#vseal)"/><path d="M7.4 12.3l3 3.1 6.2-6.6" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : '';
   const initial = (n) => { const t = String(n || '؟').trim(); return t ? t.charAt(0) : '؟'; };
   const ava = (who, cls) => {
     const p = who || {};
@@ -510,7 +511,7 @@
         <div class="pftmeta"><b>${esc(x.t)}</b><span>${esc(x.m)}${x.a ? ' · <a href="' + x.a + '" target="_blank" rel="noopener">المصدر والترخيص</a>' : ''}</span></div>
         <button class="pfuse" data-t="${x.id}">${chosen === x.id ? 'مختارة' : 'اختيار'}</button>
       </div>`;
-    app.innerHTML = `<section class="pfpage">
+    app.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vseal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B4DFF"/><stop offset="1" stop-color="#43178A"/></linearGradient></defs></svg><section class="pfpage">
       <div class="pfdeco" aria-hidden="true">
         <span class="pfglow"></span>
         <svg class="pfwm crown" viewBox="0 0 120 100"><path d="M8 34l20 14 12-26 12 26 20-14-8 44H16z"/><rect x="14" y="82" width="60" height="8" rx="4"/></svg>
@@ -547,7 +548,7 @@
           ${ava(profile, 'xl')}
           <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('cam')}</button>
         </div>
-        <h1 class="pfname">${profile.verified ? '<span class="pfver" title="موثّق">' + ico('check') + '</span>' : ''}${esc(profile.display_name)}</h1>
+        <h1 class="pfname">${ver(profile)}${esc(profile.display_name)}</h1>
         <div class="pfcode">${playerCode()}</div>
         <div class="pfbio">${profile.bio ? esc(profile.bio) : 'لاعب في بلايورا'}<span class="pfbioic">${ico('man')}</span></div>
       </div>
