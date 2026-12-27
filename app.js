@@ -1600,9 +1600,14 @@
     const items = [...bar.querySelectorAll('.pbi')];
     const setOn = (k) => items.forEach((b, x) => b.classList.toggle('on', x === k));
     items[0].onclick = () => { if (location.hash && location.hash !== '#/') { location.hash = '#/'; } else { window.scrollTo({ top: 0, behavior: 'smooth' }); } setOn(0); };
-    items[1].onclick = () => { const g = document.getElementById('pgrid'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); setOn(1); };
-    items[2].onclick = () => { const j = document.getElementById('jc'); if (j) { j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); } setOn(2); };
-    items[3].onclick = () => { setOn(3); if (profile) location.hash = '#/me'; else toast('لم تحدد اسمك بعد'); };
+    const needName = () => {
+      const nm = document.getElementById('nm');
+      if (nm) { nm.scrollIntoView({ behavior: 'smooth', block: 'center' }); nm.focus(); }
+      toast('اكتب اسمك أولاً');
+    };
+    items[1].onclick = () => { const g = document.getElementById('pgrid'); if (g) { g.scrollIntoView({ behavior: 'smooth', block: 'start' }); setOn(1); } else needName(); };
+    items[2].onclick = () => { const j = document.getElementById('jc'); if (j) { j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus(); setOn(2); } else needName(); };
+    items[3].onclick = () => { if (profile) { setOn(3); location.hash = '#/me'; } else needName(); };
   }
 
 
