@@ -569,7 +569,7 @@ body.inroom #app{animation:fadeIn 220ms ease both}
 .pfedit .ic{width:18px;height:18px;stroke:#fff;stroke-width:2}
 
 .pfname{font-size:24px;font-weight:700;text-align:center;margin:14px 0 0;display:flex;align-items:center;justify-content:center;gap:9px;color:#F8FAFC}
-.pfname .vbadge{width:20px;height:20px;margin-inline-end:9px}
+.pfname .vbadge{width:20px;height:20px;margin-inline-end:0}
 
 .pfcode{text-align:center;font-size:14px;color:#A78BFA;letter-spacing:1.5px;margin-top:4px;direction:ltr}
 .pfbio{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#B7B1CC;margin-top:6px;text-align:center}
