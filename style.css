@@ -343,7 +343,8 @@ main.wrap{max-width:720px;margin:0 auto;padding:var(--space-4) var(--space-4) ca
 
 /* ---------- search ---------- */
 .psearch{position:relative;margin:0 0 var(--space-3)}
-.psearch .ic{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text-muted);pointer-events:none}
+.psearch .psfield .ic{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text-muted);pointer-events:none}
+.psearch .psfilt .ic{position:static;transform:none;width:18px;height:18px;color:inherit;pointer-events:none}
 #q{width:100%;min-height:44px;border-radius:var(--radius-sm);border:1px solid var(--border);
   background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-main);
   font-size:var(--text-sm);font-weight:400;padding-inline-start:42px;padding-inline-end:14px;
@@ -417,12 +418,12 @@ main.wrap{max-width:720px;margin:0 auto;padding:var(--space-4) var(--space-4) ca
 .pjoin{margin:0 0 var(--space-7);padding:14px;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--bg-secondary)}
 .pjoin-t{font-size:var(--text-sm);font-weight:700;color:var(--text-secondary);margin-bottom:var(--space-3)}
 .pjoin-row{display:flex;gap:var(--space-2);align-items:center}
-.pjoin-row .code-in{flex:1;min-height:48px;border-radius:var(--radius-sm);border:1px solid var(--border);
+.pjoin-row .code-in{flex:1;min-width:0;min-height:48px;border-radius:var(--radius-sm);border:1px solid var(--border);
   background:#0F0C1E;color:var(--text-primary);font-family:var(--font-main);font-size:18px;font-weight:800;
   letter-spacing:6px;text-align:center;direction:ltr}
 .pjoin-row .code-in::placeholder{color:var(--text-muted);letter-spacing:4px}
 .pjoin-row .code-in:focus{outline:none;border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(124,58,237,.2)}
-.pjoin-row .btn{min-height:48px;padding:0 16px;border-radius:var(--radius-md);border:0;
+.pjoin-row .btn{flex:none;min-height:48px;padding:0 16px;border-radius:var(--radius-md);border:0;
   background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;
   font-family:var(--font-main);font-size:var(--text-sm);font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .pjoin-row .btn:active{transform:scale(.96)}
