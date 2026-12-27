@@ -250,6 +250,7 @@
     let favs = readArr(favKey);
     let recent = readArr(recKey);
     let f = Object.assign({ q: '', players: '', type: '', sort: 'recent', favOnly: false }, (() => { try { return JSON.parse(localStorage.getItem(filKey) || '{}'); } catch (e) { return {}; } })());
+    if (f.players && f.players !== '1' && f.players !== '2') f.players = '';
     const saveF = () => { try { localStorage.setItem(filKey, JSON.stringify(f)); } catch (e) {} };
     const typeOf = (g) => g.type || 'أخرى';
     const card = (g, quick) => `
@@ -326,8 +327,6 @@
             <div class="fopts">
               <button class="fopt" data-k="players" data-v="1">لاعب واحد</button>
               <button class="fopt" data-k="players" data-v="2">لاعبان</button>
-              <button class="fopt" data-k="players" data-v="34">3-4 لاعبين</button>
-              <button class="fopt" data-k="players" data-v="4+">أكثر من 4</button>
             </div>
           </div>
           <div class="fsec"><span class="flab">نوع اللعبة</span>
@@ -399,7 +398,7 @@
     const renderChips = () => {
       const out = [];
       if (f.q) out.push(`<button class="fchip" data-x="q">«${esc(f.q)}»${ico('x')}</button>`);
-      if (f.players) out.push(`<button class="fchip" data-x="players">${f.players === '1' ? 'لاعب واحد' : f.players === '2' ? 'لاعبان' : f.players === '34' ? '3-4 لاعبين' : 'أكثر من 4'}${ico('x')}</button>`);
+      if (f.players) out.push(`<button class="fchip" data-x="players">${f.players === '1' ? 'لاعب واحد' : f.players === '2' ? 'لاعبان' : 'لاعبان'}${ico('x')}</button>`);
       if (f.type) out.push(`<button class="fchip" data-x="type">${esc(f.type)}${ico('x')}</button>`);
       if (f.favOnly) out.push(`<button class="fchip" data-x="favOnly">المفضلة${ico('x')}</button>`);
       if (!chipRow) return;

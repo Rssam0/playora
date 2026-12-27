@@ -568,7 +568,7 @@ body.inroom #app{animation:fadeIn 220ms ease both}
   display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .pfedit .ic{width:18px;height:18px;stroke:#fff;stroke-width:2}
 
-.pfname{font-size:24px;font-weight:700;text-align:center;margin:14px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;color:#F8FAFC}
+.pfname{font-size:24px;font-weight:700;text-align:center;margin:14px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;color:#F8FAFC}
 .pfver{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;
   background:linear-gradient(135deg,#8B5CF6,#6D28D9);box-shadow:0 0 12px rgba(139,92,246,.65)}
 .pfver .ic{width:13px;height:13px;stroke:#fff;stroke-width:3.2}
