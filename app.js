@@ -39,7 +39,9 @@
     clearTimeout(tt); tt = setTimeout(() => toastEl.className = 'toast', 2600);
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ico = (n, c) => `<svg class="ic ${c || ''}"><use href="#i-${n}"/></svg>`;
+  const ico = (n, c) => n === 'filt'
+    ? `<svg class="ic ${c || ''}" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>`
+    : `<svg class="ic ${c || ''}"><use href="#i-${n}"/></svg>`;
 
   /* avatars */
   const AV = ['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10','a11','a12'];
