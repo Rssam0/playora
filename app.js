@@ -40,8 +40,17 @@
   }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ico = (n, c) => n === 'filt'
-    ? `<svg class="ic ${c || ''}" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg>`
+    ? `<svg class="ic ${c || ''}" viewBox="0 0 24 24" style="width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>`
     : `<svg class="ic ${c || ''}"><use href="#i-${n}"/></svg>`;
+
+  /* The .psearch .ic rule positions the search field's magnifier; without this the
+     filter button's icon is pulled to the field and the button renders empty. */
+  if (!document.getElementById('psfilt-fix')) {
+    const st = document.createElement('style');
+    st.id = 'psfilt-fix';
+    st.textContent = '.psearch .psfilt .ic{position:static;transform:none;width:18px;height:18px;color:inherit}';
+    document.head.appendChild(st);
+  }
 
   /* avatars */
   const AV = ['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10','a11','a12'];
