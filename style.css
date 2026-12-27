@@ -1,6 +1,11 @@
 :root{--bg:#10121C;--bg2:#191D2B;--card:#202536;--pri:#7165E8;--pri2:#8f86f2;--sec:#35B8A0;--tx:#F1F2F7;--tx2:#A0A6B8;--bd:#30374A;--err:#E66D78;--ok:#35B8A0}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
+
+/* The profile screen renders in a shadow root, so its audio play buttons inherit
+   fill from the host. Without this the triangles fall back to black on a dark
+   circle and read as empty. */
+#pf3host{fill:#C4B5FD}
 html,body{background:var(--bg);color:var(--tx);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 body{min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,rgba(113,101,232,.18),transparent 60%),radial-gradient(900px 500px at 0% 110%,rgba(53,184,160,.08),transparent 60%),var(--bg)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
