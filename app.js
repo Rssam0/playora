@@ -501,117 +501,104 @@
     const A = window.PlayoraAudio;
     const folk = (A && A.folk) || [];
     const chosen = (A && A.getTrack && A.getTrack()) || '';
-    const ours = [
-      { id: 'home', t: 'مقطوعة بلايورا — الرئيسية', m: 'غناء مركّب من صنعنا، بلا آلات' },
-      { id: 'room', t: 'مقطوعة بلايورا — الغرفة', m: 'غناء مركّب من صنعنا، بلا آلات' },
-      { id: 'end', t: 'مقطوعة بلايورا — النهاية', m: 'غناء مركّب من صنعنا، بلا آلات' }
-    ];
-    const trackRow = (x) => `<div class="pftrack ${chosen === x.id ? 'on' : ''}">
-        <button class="pfplay" data-p="${x.id}" aria-label="استماع">${ico('play')}</button>
-        <div class="pftmeta"><b>${esc(x.t)}</b><span>${esc(x.m)}${x.a ? ' · <a href="' + x.a + '" target="_blank" rel="noopener">المصدر والترخيص</a>' : ''}</span></div>
-        <button class="pfuse" data-t="${x.id}">${chosen === x.id ? 'مختارة' : 'اختيار'}</button>
-      </div>`;
-    app.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="vseal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B4DFF"/><stop offset="1" stop-color="#43178A"/></linearGradient></defs></svg><section class="pfpage">
-      <div class="pfdeco" aria-hidden="true">
-        <span class="pfglow"></span>
-        <svg class="pfwm crown" viewBox="0 0 120 100"><path d="M8 34l20 14 12-26 12 26 20-14-8 44H16z"/><rect x="14" y="82" width="60" height="8" rx="4"/></svg>
-        <svg class="pfwm pad1" viewBox="0 0 24 24"><use href="#i-man"/></svg>
-        <svg class="pfwm pad2" viewBox="0 0 24 24"><use href="#i-man"/></svg>
-        <svg class="pfwm dia" viewBox="0 0 24 24"><path d="M12 3l7 7-7 11-7-11z"/></svg>
-        <span class="pfwm dot"></span>
-      </div>
-      <div class="pftop">
-        <span class="pfchip" title="ملف مكتمل" aria-hidden="true">${ico('shield')}</span>
-        <h2>ملفي الشخصي</h2>
-        <button class="pback" id="pback" aria-label="رجوع">${ico('back')}</button>
-      </div>
-      <div class="pfvign" aria-hidden="true"></div>
-      <div class="pfhero">
-        <span class="pfbloom" aria-hidden="true"></span>
-        <div class="pffloats" aria-hidden="true">
-          <svg class="pffloat f1" viewBox="0 0 24 24"><use href="#i-man"/></svg>
-          <svg class="pffloat f2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="9" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><circle cx="12" cy="14" r="1.2"/></svg>
-          <svg class="pffloat f3" viewBox="0 0 24 24"><path d="M12 3l7 7-7 11-7-11z"/></svg>
-          <svg class="pffloat f4" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/></svg>
-          <svg class="pffloat f5" viewBox="0 0 24 24"><path d="M12 2l2.9 6.1 6.6.9-4.8 4.7 1.2 6.6L12 17.2 6.1 20.3l1.2-6.6L2.5 9l6.6-.9z"/></svg>
-        </div>
-        <div class="pfring">
-          <svg class="pfcrown" viewBox="0 0 48 40" aria-hidden="true">
-            <defs>
-              <linearGradient id="pfGold" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#FFE08A"/><stop offset=".45" stop-color="#F5B33C"/><stop offset="1" stop-color="#C97A16"/>
-              </linearGradient>
-            </defs>
-            <path d="M5 30L3 11l11 8L24 6l10 13 11-8-2 19z" fill="url(#pfGold)" stroke="#A25C0D" stroke-width="1.4" stroke-linejoin="round"/>
-            <rect x="6" y="30" width="36" height="6" rx="3" fill="url(#pfGold)" stroke="#A25C0D" stroke-width="1.2"/>
-          </svg>
-          ${ava(profile, 'xl')}
-          <button class="pfedit" id="pchange" aria-label="تغيير الصورة">${ico('cam')}</button>
-        </div>
-        <h1 class="pfname">${ver(profile)}${esc(profile.display_name)}</h1>
-        <div class="pfcode">${playerCode()}</div>
-        <div class="pfbio">${profile.bio ? esc(profile.bio) : 'لاعب في بلايورا'}<span class="pfbioic">${ico('man')}</span></div>
-      </div>
-      <div class="pfstats">
-        <div class="pfstat gold"><span class="i">${ico('cup')}</span><div class="v">${st.points}</div><div class="l">النقاط</div></div>
-        <div class="pfstat"><span class="i">${ico('star')}</span><div class="v">${st.games}</div><div class="l">عدد الألعاب</div></div>
-        <div class="pfstat"><span class="i">${ico('rank')}</span><div class="v">${st.rank}</div><div class="l">الترتيب</div></div>
-      </div>
-      <button class="pfprimary" id="pedit">${ico('pen')}تعديل الملف الشخصي</button>
-      <h3 class="pfh">${ico('info')}معلوماتي</h3>
-      <div class="pfrows">
-        <div class="pfrow"><span class="lb">${ico('man')}رمز اللاعب</span><b>${playerCode()}</b></div>
-        <div class="pfrow"><span class="lb">${ico('img')}الصورة الشخصية</span><button class="pfpill" id="pchange2">تعديل</button></div>
-        <div class="pfrow"><span class="lb">${ico('user')}الاسم المستعار</span><b>${esc(profile.display_name)}</b></div>
-      </div>
-      <div class="pfprivacy">${ico('lock')}<span>سيظهر ملفك الشخصي لخصومك في المباريات والغرف.</span></div>
-      <h3 class="pfh">${ico('sound')}الصوت</h3>
-      <div class="pfrows">
-        <div class="pfrow"><span class="lb">${ico('mute')}الصوت</span><button class="pfsw ${A && !A.isMuted() ? 'on' : ''}" id="amute">${A && !A.isMuted() ? 'مفعّل' : 'مكتوم'}</button></div>
-        <div class="pfrow"><span class="lb">${ico('sound')}خلفية صوتية</span><button class="pfsw ${A && A.isAmbience() ? 'on' : ''}" id="aamb">${A && A.isAmbience() ? 'مفعّلة' : 'متوقفة'}</button></div>
-        <div class="pfrow"><span class="lb">${ico('img')}ملف صوتي من هاتفك</span><button class="pfsw" id="afile">اختيار ملف</button></div>
-      </div>
-      <h3 class="pfh">${ico('play')}المقطوعة التي تسمعها</h3>
-      <div class="pftracks">${ours.map(trackRow).join('')}${folk.map(trackRow).join('')}</div>
-      <div class="pfcredit">كل الأصوات بشرية أو من صنعنا، بلا موسيقى ولا آلات. الملف الذي تختاره من هاتفك يبقى في هاتفك ولا يُرفع.</div>
-      <input type="file" id="acustom" accept="audio/*" hidden>
-    </section>`;
 
-    const navBar = document.getElementById('portalbar');
-    if (navBar) [...navBar.querySelectorAll('.pbi')].forEach((x, i) => x.classList.toggle('on', i === 3));
-    document.getElementById('pback').onclick = () => { location.hash = '#/'; };
-    document.getElementById('pedit').onclick = () => openEdit();
-    document.getElementById('pchange').onclick = () => openEdit();
-    document.getElementById('pchange2').onclick = () => openEdit();
-    const A2 = window.PlayoraAudio;
-    const mt = document.getElementById('amute');
-    if (mt) mt.onclick = () => { if (!A2) return; const m = A2.toggleMute(); mt.textContent = m ? 'مكتوم' : 'مفعّل'; mt.classList.toggle('on', !m); };
-    const am = document.getElementById('aamb');
-    if (am) am.onclick = () => { if (!A2) return; const v = A2.setAmbience(!A2.isAmbience()); am.textContent = v ? 'مفعّلة' : 'متوقفة'; am.classList.toggle('on', v); };
-    const af = document.getElementById('afile');
-    const ac = document.getElementById('acustom');
-    if (af && ac) {
-      af.onclick = () => ac.click();
-      ac.onchange = async () => {
-        const f = ac.files && ac.files[0];
-        if (!f) return;
-        if (f.size > 8 * 1024 * 1024) return toast('الملف كبير، اختر ملفاً أصغر من 8 ميغابايت', true);
-        const ok = await A2.setCustom(f);
-        toast(ok ? 'تم اختيار ملفك، وشغّله من خلفية الصوت' : 'تعذر قراءة الملف', !ok);
-      };
+    app.innerHTML = '<div class="pf3host" id="pf3host"></div>';
+    const host = document.getElementById('pf3host');
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = window.PF3_TPL;
+    const q = (s) => sr.querySelector(s);
+
+    /* avatar: the player's own photo, or the gradient tile with the first letter */
+    const ring = q('.avatar-ring');
+    if (ring) {
+      if (profile.photo) {
+        ring.innerHTML = `<img class="avatar-image" src="${esc(profile.photo)}" alt="${esc(profile.display_name)}">`;
+      } else {
+        const g = (window.PF3_GRAD || {})[profile.avatar] || window.PF3_GRAD.a1;
+        const ini = String(profile.display_name || '؟').trim().charAt(0) || '؟';
+        ring.innerHTML = `<div class="avatar-initial" style="background:${g}">${esc(ini)}</div>`;
+      }
     }
-    document.querySelectorAll('.pfplay').forEach((b) => b.onclick = () => {
+    const nameEl = q('#player-name');
+    if (nameEl) nameEl.textContent = profile.display_name || '';
+    const vb = q('.verified');
+    if (vb) vb.hidden = !profile.verified;
+    const bioEl = q('.player-bio span');
+    if (bioEl) bioEl.textContent = profile.bio || 'لاعب في بلايورا';
+    const nums = sr.querySelectorAll('.stat-number');
+    if (nums[0]) nums[0].textContent = st.points;
+    if (nums[1]) nums[1].textContent = st.games;
+    if (nums[2]) nums[2].textContent = st.rank;
+    const vals = sr.querySelectorAll('.detail-value');
+    if (vals[0]) vals[0].textContent = playerCode();
+    if (vals[1]) vals[1].textContent = profile.display_name || '';
+
+    /* audio: controls, the chosen track, and the licences that must stay visible */
+    const audioSec = document.createElement('section');
+    audioSec.className = 'details pf3-audio';
+    const ours = [
+      { id: 'home', t: 'مقطوعة بلايورا — الرئيسية', m: 'غناء مركب من صنعنا، بلا آلات' },
+      { id: 'room', t: 'مقطوعة بلايورا — الغرفة', m: 'غناء مركب من صنعنا، بلا آلات' },
+      { id: 'end', t: 'مقطوعة بلايورا — النهاية', m: 'غناء مركب من صنعنا، بلا آلات' }
+    ];
+    const trackRow = (x) => `<div class="track ${chosen === x.id ? 'on' : ''}">
+        <button class="tp" data-p="${x.id}" aria-label="استماع">${ico('play')}</button>
+        <div class="tm"><b>${esc(x.t)}</b><span>${esc(x.m)}${x.a ? ' · <a href="' + x.a + '" target="_blank" rel="noopener">المصدر والترخيص</a>' : ''}</span></div>
+        <button class="tu" data-t="${x.id}">${chosen === x.id ? 'مختارة' : 'اختيار'}</button>
+      </div>`;
+    audioSec.innerHTML = `<h2 class="section-title">الصوت</h2>
+      <div class="details-card">
+        <div class="detail-row"><span class="detail-label"><span>الصوت</span></span>
+          <button class="sw ${A && !A.isMuted() ? 'on' : ''}" data-a="mute">${A && !A.isMuted() ? 'مفعّل' : 'مكتوم'}</button></div>
+        <div class="detail-row"><span class="detail-label"><span>خلفية صوتية</span></span>
+          <button class="sw ${A && A.isAmbience() ? 'on' : ''}" data-a="amb">${A && A.isAmbience() ? 'مفعّلة' : 'متوقفة'}</button></div>
+        <div class="detail-row"><span class="detail-label"><span>ملف صوتي من هاتفك</span></span>
+          <button class="sw" data-a="file">اختيار ملف</button></div>
+      </div>
+      <h2 class="section-title" style="margin-top:14px">المقطوعة التي تسمعها</h2>
+      <div class="details-card">${ours.map(trackRow).join('')}${folk.map(trackRow).join('')}</div>
+      <p style="font-size:11px;line-height:1.7;color:#77708F;margin:10px 2px 0">كل الأصوات بشرية أو من صنعنا، بلا موسيقى ولا آلات. الملف الذي تختاره من هاتفك يبقى في هاتفك ولا يُرفع.</p>
+      <input type="file" id="pf3custom" accept="audio/*" hidden>`;
+    const privacy = q('.privacy-card');
+    if (privacy && privacy.parentNode) privacy.parentNode.insertBefore(audioSec, privacy.nextSibling);
+
+    const A2 = window.PlayoraAudio;
+    audioSec.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+      if (!A2) return;
+      if (b.dataset.a === 'mute') { const m = A2.toggleMute(); b.textContent = m ? 'مكتوم' : 'مفعّل'; b.classList.toggle('on', !m); }
+      else if (b.dataset.a === 'amb') { const v = A2.setAmbience(!A2.isAmbience()); b.textContent = v ? 'مفعّلة' : 'متوقفة'; b.classList.toggle('on', v); }
+      else {
+        const inp = audioSec.querySelector('#pf3custom');
+        inp.onchange = async () => {
+          const f = inp.files && inp.files[0];
+          if (!f) return;
+          if (f.size > 8 * 1024 * 1024) return toast('الملف كبير، اختر ملفاً أصغر من 8 ميغابايت', true);
+          const ok = await A2.setCustom(f);
+          toast(ok ? 'تم اختيار ملفك، وشغله من خلفية الصوت' : 'تعذر قراءة الملف', !ok);
+        };
+        inp.click();
+      }
+    });
+    audioSec.querySelectorAll('.tp').forEach((b) => b.onclick = () => {
       if (!A2) return;
       const r = A2.preview(b.dataset.p);
-      if (r === 'muted') toast('الصوت مكتوم، شغّل الصوت أولاً');
+      if (r === 'muted') toast('الصوت مكتوم، شغل الصوت أولاً');
       else if (!r) toast('تعذر التشغيل', true);
     });
-    document.querySelectorAll('.pfuse').forEach((b) => b.onclick = () => {
+    audioSec.querySelectorAll('.tu').forEach((b) => b.onclick = () => {
       if (!A2) return;
       A2.setTrack(b.dataset.t);
       viewProfile();
       toast('تم اختيار المقطوعة');
     });
+
+    const back = q('.header-back'); if (back) back.onclick = () => { location.hash = '#/'; };
+    const eb = q('.edit-button'); if (eb) eb.onclick = () => openEdit();
+    const cam = q('.avatar-camera'); if (cam) cam.onclick = () => openEdit();
+    const de = q('.detail-edit'); if (de) de.onclick = () => openEdit();
+
+    const navBar = document.getElementById('portalbar');
+    if (navBar) [...navBar.querySelectorAll('.pbi')].forEach((x, i) => x.classList.toggle('on', i === 3));
   }
 
   /* ---------- Room ---------- */
